@@ -1,0 +1,73 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-baseline-cold:isl32k_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.8,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 105.087,
+  "req_per_s": 0.076,
+  "input_tok_s": 2494.91,
+  "output_tok_s": 19.49,
+  "total_tok_s": 2514.4,
+  "output_tok_s_per_chip": 1.22,
+  "output_tok_s_per_user": 55.82,
+  "ttft_ms": {
+    "p50": 8551.57,
+    "p90": 8638.1,
+    "p99": 8684.36,
+    "mean": 8568.89,
+    "min": 8502.18,
+    "max": 8689.5
+  },
+  "tpot_ms": {
+    "p50": 17.91,
+    "p90": 18.01,
+    "p99": 18.07,
+    "mean": 17.91
+  },
+  "itl_ms": {
+    "p50": 17.89,
+    "p90": 18.27,
+    "p99": 19.48,
+    "mean": 17.91
+  },
+  "e2e_ms": {
+    "p50": 13108.97,
+    "p90": 13214.64,
+    "p99": 13290.42,
+    "mean": 13135.74
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 64.0,
+    "vllm:request_num_preemptions_count": 8.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 262182.0,
+    "vllm:generation_tokens_total": 2048.0
+  },
+  "sample_outputs": [
+    " memory pipeline matrix stream precision worker stream residual memory kernel batch routing compute stream state embedding bandwidth attention register pipeline register batch memory stream routing ma",
+    " register memory batch stream residual tensor rotary fabric register matrix pipeline memory register batch attention stream register kernel memory overlap architecture residual fabric register attenti"
+  ],
+  "errors": []
+}

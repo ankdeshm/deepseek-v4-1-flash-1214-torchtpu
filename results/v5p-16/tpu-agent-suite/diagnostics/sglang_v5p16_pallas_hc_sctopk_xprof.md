@@ -144,7 +144,7 @@ Steady-state averages strictly exclude truncated or transition outliers (`decode
 | Inter-step host gap (steady-state) | 6.15 ms | 6.018 ms (19.90%) | 6.200 ms (14.99%) | — / 80.63 ms* | 12.77 ms | 11.452 ms (1.63%) |
 | **Total Measured Wall-Clock Step Time** | **70.09 ms** | **30.238 ms (100%)** | **41.356 ms (100%)** | — | **1,356.04 ms** | **702.223 ms (100%)** |
 
-*\*Note: In Prefix Cache (Radix) `prefill_32k`, `vl_routing.py:105` (`24.24 ms`) was grouped inside `Backbone misc` (`49.42 ms` total), and `20.18 ms` of dynamic FP8 quant was included inside `Dense FP8 linear: Shared expert & output proj` (`58.90 ms`). Separating them here yields exact apples-to-apples totals.*
+*\*Note: In Prefix Cache (Radix) `prefill_32k`, `vl_routing.py:105` (`24.24 ms`) was grouped inside `Backbone misc` (`49.42 ms` total), and `20.18 ms` of dynamic FP8 quant was included inside `Dense FP8 linear: Shared expert & output proj` (`58.90 ms`). Separating them here yields exact matched-protocol totals.*
 
 ### 4.2 Deep Dive 1 — `INT8_DENSE=1`: Native INT8 MXU + XLA MSA VMEM Weight Prefetch
 

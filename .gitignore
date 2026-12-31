@@ -14,6 +14,3 @@ __pycache__/
 .DS_Store
 *.tmp
 *.log
-# Exclude unfinished chip-wise work-in-progress until ready for chip-wise release
-results/v7x-16/
-manifests/v7x-16/

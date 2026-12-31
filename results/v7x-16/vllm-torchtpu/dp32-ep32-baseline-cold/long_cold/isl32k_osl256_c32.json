@@ -1,0 +1,73 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-baseline-cold:isl32k_osl256_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 76.027,
+  "req_per_s": 0.842,
+  "input_tok_s": 27588.19,
+  "output_tok_s": 215.5,
+  "total_tok_s": 27803.69,
+  "output_tok_s_per_chip": 13.47,
+  "output_tok_s_per_user": 11.93,
+  "ttft_ms": {
+    "p50": 8922.65,
+    "p90": 24264.94,
+    "p99": 36906.07,
+    "mean": 13146.96,
+    "min": 7285.93,
+    "max": 42285.19
+  },
+  "tpot_ms": {
+    "p50": 83.85,
+    "p90": 144.91,
+    "p99": 146.6,
+    "mean": 95.77
+  },
+  "itl_ms": {
+    "p50": 19.62,
+    "p90": 506.21,
+    "p99": 565.16,
+    "mean": 95.77
+  },
+  "e2e_ms": {
+    "p50": 37540.07,
+    "p90": 46598.32,
+    "p99": 47120.92,
+    "mean": 37569.47
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097449.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " memory batch kernel memory tensor register worker matrix stream residual batch kernel memory attention stream register loop bandwidth tensor embedding variance tensor kernel memory embedding batch wo",
+    " memory batch routing embedding batch fabric routing memory batch tensor fabric memory embedding latency routing fabric latency batch embedding residual attention context memory routing rotary embeddi"
+  ],
+  "errors": []
+}

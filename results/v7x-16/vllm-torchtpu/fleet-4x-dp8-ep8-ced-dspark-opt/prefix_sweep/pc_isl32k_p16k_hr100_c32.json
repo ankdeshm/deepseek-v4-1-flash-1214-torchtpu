@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_fleet-4x-dp8-ep8-ced-dspark-opt:pc_isl32k_p16k_hr100_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 16384,
+  "prefix_ratio": 0.5,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 9.835,
+  "req_per_s": 6.507,
+  "input_tok_s": 213262.08,
+  "output_tok_s": 1665.82,
+  "total_tok_s": 214927.9,
+  "output_tok_s_per_chip": 104.11,
+  "output_tok_s_per_user": 85.87,
+  "ttft_ms": {
+    "p50": 1170.02,
+    "p90": 1948.4,
+    "p99": 2736.87,
+    "mean": 1347.74,
+    "min": 919.15,
+    "max": 2738.16
+  },
+  "tpot_ms": {
+    "p50": 11.65,
+    "p90": 15.51,
+    "p99": 20.19,
+    "mean": 11.02
+  },
+  "itl_ms": {
+    "p50": 17.49,
+    "p90": 109.5,
+    "p99": 114.29,
+    "mean": 36.73
+  },
+  "e2e_ms": {
+    "p50": 4068.13,
+    "p90": 5854.26,
+    "p99": 6249.59,
+    "mean": 4157.94
+  },
+  "server_prefix_cache_hit_rate": 0.4843,
+  "server_spec_accept_rate": 0.4722,
+  "server_metrics_delta": {
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:generation_tokens_total": 16384.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prefix_cache_hits_total": 1015808.0,
+    "vllm:prefix_cache_queries_total": 2097519.0,
+    "vllm:prompt_tokens_total": 2097519.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 11562.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 11562.0,
+    "vllm:spec_decode_num_draft_tokens_total": 24485.0,
+    "vllm:spec_decode_num_drafts_total": 4897.0
+  },
+  "sample_outputs": [
+    " memory stream batch fabric memory tensor pipeline register batch fabric memory fabric batch memory fabric fabric fabric fabric fabric fabric fabric fabric fabric fabric fabric fabric fabric fabric fa",
+    " stream precision memory fabric pipeline tensor window fabric precision attention memory fabric batch tensor register stream sharding tensor memory fabric pipeline window precision rotary memory tenso"
+  ],
+  "errors": []
+}

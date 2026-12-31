@@ -1,7 +1,7 @@
-# XProf Diagnostic Report: DeepSeek-V4.1-Flash-1214 (`iter1b_radix_swa_replay`) on TPU v7x-8
+# XProf Diagnostic Report: DeepSeek-V4.1-Flash-1214 (`radix-swa-replay`) on TPU v7x-8
 
 - **Profiler version:** `xprof 2.24.4` (`python3 -m xprof.cli.xprof_cli`)
-- **Workload:** `deepseek-ai/DeepSeek-V4.1-Flash-1214` on SGLang-TorchTPU (`nightly-dev-tpu-20261230-9f14796`), Host 0 of `2x(TP=8/attn_dp=8/EP=8)` on TPU v7x-8, native MXFP4 experts + FP8 dense, RadixAttention + `--enable-encoder-swa-bounded-replay` (`iter1b_radix_swa_replay`).
+- **Workload:** `deepseek-ai/DeepSeek-V4.1-Flash-1214` on SGLang-TorchTPU (`nightly-dev-tpu-20261230-9f14796`), Host 0 of `2x(TP=8/attn_dp=8/EP=8)` on TPU v7x-8, native MXFP4 experts + FP8 dense, RadixAttention + `--enable-encoder-swa-bounded-replay` (`radix-swa-replay`).
 - **Overall status:** **`failed` (`trace_empty_or_partial`)** — 2 of 3 supplied traces (`decode_c16`, `prefill_32k`) are byte-exact against `capture_manifest.json` and fully analyzed below; **`decode_c256` is truncated on disk and unreadable by XProf**, so per diagnostic contract the request status is `failed` with `failure_reason: "trace_empty_or_partial"` rather than substituting or omitting it.
 
 ---
@@ -132,7 +132,7 @@ Classified leaf-first from full `get_hlo_stats --limit=0` Python call stacks (`2
 
 ### 4.1 `decode_c16` Levers (Ranked by % of `22.463 ms` Steady-State Wall Step; Active-Device % Shown Alongside)
 
-| Rank | Kind | Target / Cost | Wall Share | Active Share | ms/step | Next Step for `iter3_fused_ep_xprof_opt` |
+| Rank | Kind | Target / Cost | Wall Share | Active Share | ms/step | Next Step for `optimized-fused-ep-dspark` |
 |---:|---|---|---:|---:|---:|---|
 | 1 | `host-critical-path` | Inter-step device idle gap (`CopyTpuToCpu`, `gloo:gather`, `scheduler.get_next_batch_to_run`, 32 tiny `tt_jit_*` post-forward sampling/metadata launches) | **27.82%** | — | `6.250` | Fuse padded logits sampling + post-step metadata (`argmax`, `index_copy`, `embedding`, `cat`, `pad`) into compiled graph / overlap scheduler & D2H transfer with next decode step. |
 | 2 | `exposed-collective` | Non-fused EP MoE collectives: 40 blocking `twolevel_allreduce` (`bf16[64,5120]`, `16.71%` act) + `dp_attention` `all-gather` (`4.10%` act); zero `all-to-all` ops | **15.02%** | **20.82%** | `3.348` | Replace `all-gather` + `twolevel_allreduce` with **fused EP MoE (`all-to-all` dispatch/combine)**; combined with Lever 4 (`12.54%` act), addresses `33.35%` of active decode time. |
@@ -145,7 +145,7 @@ Classified leaf-first from full `get_hlo_stats --limit=0` Python call stacks (`2
 
 ### 4.2 `prefill_32k` Levers (Ranked by % of `5,462.9 ms` Capture Wall Span; Active-Device % Shown Alongside)
 
-| Rank | Kind | Target / Cost | Wall Share | Active Share | ms/chunk | Next Step for `iter3_fused_ep_xprof_opt` |
+| Rank | Kind | Target / Cost | Wall Share | Active Share | ms/chunk | Next Step for `optimized-fused-ep-dspark` |
 |---:|---|---|---:|---:|---:|---|
 | 1 | `exposed-collective` | 40 blocking EP `twolevel_allreduce` (`bf16[8192,5120]`, `26.55%` act) + `dp_attention` `all-gather` (`5.93%` act); zero `all-to-all` ops | **25.84%** | **32.49%** | `86.92` | Replace `all-gather` + `twolevel_allreduce` with **fused EP MoE (`all-to-all`)**; with Lever 5 (`10.55%` act), addresses **`43.03%`** of active prefill time. |
 | 2 | `host-critical-path` | Two `gloo:broadcast` / `scheduler.recv_requests` stalls (`447.9 + 471.3 ms` = `16.83%` wall) + 12 normal `9.89 ms` inter-chunk gaps (`2.17%`) + `76.8 ms` tail-chunk (`toks=165`) live PJRT recompile (`1.41%`) | **20.47%** | — | `69.88` avg (`9.89` steady) | Increase `chunked_prefill_size` from `1024` to `2048/worker` (`16384` global) to halve chunk boundaries/broadcasts, pad tail `toks=165` to precompiled bucket to eliminate 4 live compiles, and audit cross-DP `gloo:broadcast` imbalance. Watch `6.27 GiB` HBM headroom! |

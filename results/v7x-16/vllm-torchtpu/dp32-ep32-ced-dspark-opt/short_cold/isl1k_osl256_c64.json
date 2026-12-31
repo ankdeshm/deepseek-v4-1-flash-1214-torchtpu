@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-ced-dspark-opt:isl1k_osl256_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1024,
+  "input_tokens_actual_mean": 1028.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 192,
+  "completed_requests": 192,
+  "failed_requests": 0,
+  "wall_time_s": 21.266,
+  "req_per_s": 9.029,
+  "input_tok_s": 9287.48,
+  "output_tok_s": 2311.34,
+  "total_tok_s": 11598.82,
+  "output_tok_s_per_chip": 144.46,
+  "output_tok_s_per_user": 40.37,
+  "ttft_ms": {
+    "p50": 637.36,
+    "p90": 964.64,
+    "p99": 1268.43,
+    "mean": 709.57,
+    "min": 309.76,
+    "max": 1294.0
+  },
+  "tpot_ms": {
+    "p50": 24.77,
+    "p90": 36.73,
+    "p99": 52.99,
+    "mean": 24.14
+  },
+  "itl_ms": {
+    "p50": 24.44,
+    "p90": 313.87,
+    "p99": 328.91,
+    "mean": 102.53
+  },
+  "e2e_ms": {
+    "p50": 6987.35,
+    "p90": 10361.1,
+    "p99": 13862.33,
+    "mean": 6864.36
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.6578,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1536.0,
+    "vllm:request_num_preemptions_count": 192.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 11525.0,
+    "vllm:spec_decode_num_draft_tokens_total": 57625.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 37904.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 37904.0,
+    "vllm:prefix_cache_queries_total": 197504.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 197504.0,
+    "vllm:generation_tokens_total": 49152.0
+  },
+  "sample_outputs": [
+    " batch memory pipeline batch memory batch memory pipeline batch memory pipeline batch memory pipeline batch memory pipeline batch memory pipeline batch memory pipeline batch memory pipeline batch memo",
+    " memory batch pipeline routing embedding stream pipeline batch attention latency routing memory stream pipeline batch attention latency routing memory stream pipeline batch attention latency routing m"
+  ],
+  "errors": []
+}

@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_fleet-4x-dp8-ep8-ced-dspark-opt:pc_isl32k_p30k4_hr100_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 31130,
+  "prefix_ratio": 0.95,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 7.072,
+  "req_per_s": 18.1,
+  "input_tok_s": 593195.66,
+  "output_tok_s": 4633.54,
+  "total_tok_s": 597829.2,
+  "output_tok_s_per_chip": 289.6,
+  "output_tok_s_per_user": 105.78,
+  "ttft_ms": {
+    "p50": 317.71,
+    "p90": 2014.76,
+    "p99": 2236.41,
+    "mean": 559.16,
+    "min": 176.17,
+    "max": 2344.79
+  },
+  "tpot_ms": {
+    "p50": 9.45,
+    "p90": 15.02,
+    "p99": 19.13,
+    "mean": 10.02
+  },
+  "itl_ms": {
+    "p50": 18.65,
+    "p90": 110.26,
+    "p99": 113.87,
+    "mean": 34.49
+  },
+  "e2e_ms": {
+    "p50": 2999.65,
+    "p90": 4584.54,
+    "p99": 5743.69,
+    "mean": 3113.05
+  },
+  "server_prefix_cache_hit_rate": 0.8713,
+  "server_spec_accept_rate": 0.4951,
+  "server_metrics_delta": {
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:generation_tokens_total": 32768.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prefix_cache_hits_total": 3655168.0,
+    "vllm:prefix_cache_queries_total": 4195030.0,
+    "vllm:prompt_tokens_total": 4195030.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 23461.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 23461.0,
+    "vllm:spec_decode_num_draft_tokens_total": 47390.0,
+    "vllm:spec_decode_num_drafts_total": 9478.0
+  },
+  "sample_outputs": [
+    " pipeline stream memory pipeline stream pipeline memory pipeline stream pipeline stream pipeline stream pipeline stream pipeline stream pipeline stream pipeline stream pipeline stream pipeline stream ",
+    "issa memory pipeline tensor stream register attention matrix routing score attention tree memory overlap compute stream tensor attention register tree kernel stream attention latency routing memory te"
+  ],
+  "errors": []
+}

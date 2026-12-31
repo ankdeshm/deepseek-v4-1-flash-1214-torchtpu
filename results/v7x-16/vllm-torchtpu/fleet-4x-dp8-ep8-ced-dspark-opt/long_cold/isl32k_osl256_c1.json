@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_fleet-4x-dp8-ep8-ced-dspark-opt:isl32k_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.8,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 43.437,
+  "req_per_s": 0.184,
+  "input_tok_s": 6035.86,
+  "output_tok_s": 47.15,
+  "total_tok_s": 6083.01,
+  "output_tok_s_per_chip": 2.95,
+  "output_tok_s_per_user": 236.37,
+  "ttft_ms": {
+    "p50": 2532.46,
+    "p90": 6909.48,
+    "p99": 16009.67,
+    "mean": 4338.61,
+    "min": 2475.52,
+    "max": 17020.8
+  },
+  "tpot_ms": {
+    "p50": 4.23,
+    "p90": 4.97,
+    "p99": 5.42,
+    "mean": 4.28
+  },
+  "itl_ms": {
+    "p50": 12.99,
+    "p90": 13.58,
+    "p99": 16.69,
+    "mean": 13.12
+  },
+  "e2e_ms": {
+    "p50": 3633.95,
+    "p90": 8159.68,
+    "p99": 17063.94,
+    "mean": 5429.54
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.418,
+  "server_metrics_delta": {
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:generation_tokens_total": 2048.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:prefix_cache_queries_total": 262182.0,
+    "vllm:prompt_tokens_total": 262182.0,
+    "vllm:request_num_preemptions_bucket": 64.0,
+    "vllm:request_num_preemptions_count": 8.0,
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 1390.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 1390.0,
+    "vllm:spec_decode_num_draft_tokens_total": 3325.0,
+    "vllm:spec_decode_num_drafts_total": 665.0
+  },
+  "sample_outputs": [
+    " memory pipeline stream precision matrix stream pipeline memory kernel stream batch tensor stream memory batch residual worker matrix tensor state memory kernel stream batch residual worker matrix ten",
+    " memory register fabric stream pipeline tensor matrix kernel residual batch memory register batch pipeline window register cache overlap compute matrix tensor stream memory kernel memory register atte"
+  ],
+  "errors": []
+}

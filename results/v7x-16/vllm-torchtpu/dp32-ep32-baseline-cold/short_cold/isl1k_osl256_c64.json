@@ -1,0 +1,73 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-baseline-cold:isl1k_osl256_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1024,
+  "input_tokens_actual_mean": 1028.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 192,
+  "completed_requests": 192,
+  "failed_requests": 0,
+  "wall_time_s": 31.917,
+  "req_per_s": 6.016,
+  "input_tok_s": 6188.06,
+  "output_tok_s": 1540.0,
+  "total_tok_s": 7728.06,
+  "output_tok_s_per_chip": 96.25,
+  "output_tok_s_per_user": 28.91,
+  "ttft_ms": {
+    "p50": 1103.64,
+    "p90": 2644.12,
+    "p99": 6070.1,
+    "mean": 1508.53,
+    "min": 489.96,
+    "max": 6541.09
+  },
+  "tpot_ms": {
+    "p50": 34.59,
+    "p90": 49.6,
+    "p99": 51.52,
+    "mean": 35.51
+  },
+  "itl_ms": {
+    "p50": 20.23,
+    "p90": 31.49,
+    "p99": 555.68,
+    "mean": 35.51
+  },
+  "e2e_ms": {
+    "p50": 10384.5,
+    "p90": 15302.16,
+    "p99": 18058.12,
+    "mean": 10563.43
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1536.0,
+    "vllm:request_num_preemptions_count": 192.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 197504.0,
+    "vllm:generation_tokens_total": 49152.0
+  },
+  "sample_outputs": [
+    " batch routing memory batch pipeline batch batch routing batch routing batch routing batch routing batch routing batch routing batch routing batch routing batch routing batch routing batch routing bat",
+    " attention batch attention routing memory pipeline stream routing batch routing routing memory pipeline stream routing batch attention routing memory pipeline stream routing batch attention routing me"
+  ],
+  "errors": []
+}

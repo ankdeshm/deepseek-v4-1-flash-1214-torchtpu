@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_fleet-4x-dp8-ep8-ced-dspark-opt:pc_isl1536_p1280_hr100_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1536,
+  "input_tokens_actual_mean": 1541.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 1280,
+  "prefix_ratio": 0.8333,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 4.885,
+  "req_per_s": 26.201,
+  "input_tok_s": 40391.09,
+  "output_tok_s": 6707.49,
+  "total_tok_s": 47098.58,
+  "output_tok_s_per_chip": 419.22,
+  "output_tok_s_per_user": 151.51,
+  "ttft_ms": {
+    "p50": 236.97,
+    "p90": 327.74,
+    "p99": 454.73,
+    "mean": 235.23,
+    "min": 118.74,
+    "max": 462.03
+  },
+  "tpot_ms": {
+    "p50": 6.6,
+    "p90": 9.2,
+    "p99": 12.18,
+    "mean": 6.84
+  },
+  "itl_ms": {
+    "p50": 18.43,
+    "p90": 21.97,
+    "p99": 114.62,
+    "mean": 26.94
+  },
+  "e2e_ms": {
+    "p50": 1907.67,
+    "p90": 2585.06,
+    "p99": 3357.8,
+    "mean": 1980.43
+  },
+  "server_prefix_cache_hit_rate": 0.7395,
+  "server_spec_accept_rate": 0.5959,
+  "server_metrics_delta": {
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:generation_tokens_total": 32768.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prefix_cache_hits_total": 145920.0,
+    "vllm:prefix_cache_queries_total": 197322.0,
+    "vllm:prompt_tokens_total": 197322.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 24701.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 24701.0,
+    "vllm:spec_decode_num_draft_tokens_total": 41455.0,
+    "vllm:spec_decode_num_drafts_total": 8291.0
+  },
+  "sample_outputs": [
+    " routing batch tensor memory routing memory tensor memory batch routing memory tensor memory batch routing memory tensor memory batch routing memory tensor memory batch routing memory tensor memory ba",
+    " routing tensor memory batch embedding pipeline tensor batch latency tensor routing memory tensor routing memory tensor routing memory tensor routing memory tensor routing memory tensor routing memory"
+  ],
+  "errors": []
+}

@@ -1,0 +1,73 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-baseline-cold:isl512_osl256_c256",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 256,
+  "num_requests": 512,
+  "completed_requests": 512,
+  "failed_requests": 0,
+  "wall_time_s": 21.293,
+  "req_per_s": 24.046,
+  "input_tok_s": 12423.42,
+  "output_tok_s": 6155.73,
+  "total_tok_s": 18579.15,
+  "output_tok_s_per_chip": 384.73,
+  "output_tok_s_per_user": 32.18,
+  "ttft_ms": {
+    "p50": 1554.06,
+    "p90": 3559.95,
+    "p99": 4643.95,
+    "mean": 1763.07,
+    "min": 591.96,
+    "max": 4786.57
+  },
+  "tpot_ms": {
+    "p50": 31.07,
+    "p90": 49.4,
+    "p99": 51.03,
+    "mean": 34.45
+  },
+  "itl_ms": {
+    "p50": 31.33,
+    "p90": 36.94,
+    "p99": 507.49,
+    "mean": 34.45
+  },
+  "e2e_ms": {
+    "p50": 10522.98,
+    "p90": 13766.0,
+    "p99": 13801.03,
+    "mean": 10549.01
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 4096.0,
+    "vllm:request_num_preemptions_count": 512.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 264528.0,
+    "vllm:generation_tokens_total": 131072.0
+  },
+  "sample_outputs": [
+    " routing routing routing batch routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing r",
+    " routing embedding throughput quantize gather routing quantize routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing r"
+  ],
+  "errors": []
+}

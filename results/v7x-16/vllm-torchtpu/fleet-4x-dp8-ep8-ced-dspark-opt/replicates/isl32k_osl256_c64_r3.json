@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_fleet-4x-dp8-ep8-ced-dspark-opt:isl32k_osl256_c64_r3",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 17.064,
+  "req_per_s": 7.501,
+  "input_tok_s": 245837.72,
+  "output_tok_s": 1920.33,
+  "total_tok_s": 247758.05,
+  "output_tok_s_per_chip": 120.02,
+  "output_tok_s_per_user": 48.85,
+  "ttft_ms": {
+    "p50": 2094.92,
+    "p90": 3908.22,
+    "p99": 6718.91,
+    "mean": 2799.86,
+    "min": 1864.4,
+    "max": 7348.87
+  },
+  "tpot_ms": {
+    "p50": 20.47,
+    "p90": 29.24,
+    "p99": 32.17,
+    "mean": 20.06
+  },
+  "itl_ms": {
+    "p50": 104.32,
+    "p90": 112.91,
+    "p99": 117.1,
+    "mean": 68.22
+  },
+  "e2e_ms": {
+    "p50": 7745.76,
+    "p90": 10828.97,
+    "p99": 13501.77,
+    "mean": 7916.25
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.4865,
+  "server_metrics_delta": {
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:generation_tokens_total": 32768.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:prefix_cache_queries_total": 4194908.0,
+    "vllm:prompt_tokens_total": 4194908.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 23351.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 23351.0,
+    "vllm:spec_decode_num_draft_tokens_total": 47995.0,
+    "vllm:spec_decode_num_drafts_total": 9599.0
+  },
+  "sample_outputs": [
+    " pipeline tensor batch memory stream precision worker matrix kernel memory pipeline batch overlap tensor precision batch residual attention register embedding bandwidth routing memory tensor batch ker",
+    " memory precision stream tensor pipeline attention stream batch rotary state window register context gradient kernel attention memory attention batch attention register batch attention register attent"
+  ],
+  "errors": []
+}

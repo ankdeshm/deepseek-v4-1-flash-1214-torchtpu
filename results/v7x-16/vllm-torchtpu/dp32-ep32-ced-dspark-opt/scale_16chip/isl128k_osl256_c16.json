@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-ced-dspark-opt:isl128k_osl256_c16",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 130560,
+  "input_tokens_actual_mean": 130564.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 16,
+  "num_requests": 32,
+  "completed_requests": 32,
+  "failed_requests": 0,
+  "wall_time_s": 76.934,
+  "req_per_s": 0.416,
+  "input_tok_s": 54307.08,
+  "output_tok_s": 106.48,
+  "total_tok_s": 54413.56,
+  "output_tok_s_per_chip": 6.66,
+  "output_tok_s_per_user": 13.89,
+  "ttft_ms": {
+    "p50": 14843.46,
+    "p90": 16690.88,
+    "p99": 29290.16,
+    "mean": 15308.7,
+    "min": 12805.55,
+    "max": 29297.2
+  },
+  "tpot_ms": {
+    "p50": 72.0,
+    "p90": 87.61,
+    "p99": 190.69,
+    "mean": 73.55
+  },
+  "itl_ms": {
+    "p50": 250.96,
+    "p90": 260.58,
+    "p99": 270.98,
+    "mean": 224.2
+  },
+  "e2e_ms": {
+    "p50": 31272.79,
+    "p90": 46756.11,
+    "p99": 62419.17,
+    "mean": 34064.2
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.4149,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 256.0,
+    "vllm:request_num_preemptions_count": 32.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 2677.0,
+    "vllm:spec_decode_num_draft_tokens_total": 13385.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 5554.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 5554.0,
+    "vllm:prefix_cache_queries_total": 4178071.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 4178071.0,
+    "vllm:generation_tokens_total": 8192.0
+  },
+  "sample_outputs": [
+    " stream matrix kernel memory tensor position vector worker residual kernel attention matrix tensor cache context window register projection sequence tensor register matrix stream tensor memory vector ",
+    " batch memory matrix tensor register position pipeline kernel attention sharding context tensor stream residual tensor matrix register memory architecture tensor batch routing precision tensor stream "
+  ],
+  "errors": []
+}

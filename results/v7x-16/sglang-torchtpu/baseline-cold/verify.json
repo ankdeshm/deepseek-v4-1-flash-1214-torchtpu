@@ -1,0 +1,49 @@
+{
+  "backends": [
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    }
+  ],
+  "coherence_passed": true
+}

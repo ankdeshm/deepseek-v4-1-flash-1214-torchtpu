@@ -1,6 +1,6 @@
 # Engineering Appendix: DeepSeek-V4.1-Flash-1214 on Cloud TPU
 
-Complete optimization progression, analytic roofline floors, XProf profiling breakdowns, what worked vs. what did not, methodological caveats, and replicate variance for `deepseek-ai/DeepSeek-V4.1-Flash-1214` across Cloud TPU `v7x-8` and Cloud TPU `v5p-16`.
+Complete optimization progression, analytic roofline floors, XProf profiling breakdowns, what worked vs. what did not, methodological caveats, and replicate variance for `deepseek-ai/DeepSeek-V4.1-Flash-1214` across Cloud TPU `v7x-8`, `v5p-16`, and `v7x-16`.
 
 ---
 
@@ -204,8 +204,102 @@ All `v5p-16` replicates ran `rep1` (suite run) + `rep2` + `rep3` back-to-back on
 
 ---
 
-## 9. Raw Artifacts & Reproducibility Index
+## 9. Analytic Roofline Speed-of-Light (TPU v7x-16)
 
+Full modeled report: [results/v7x-16/tpu-agent-suite/roofline/deepseek_v41_flash_v7x16_roofline.md](results/v7x-16/tpu-agent-suite/roofline/deepseek_v41_flash_v7x16_roofline.md)
+
+| Hardware / Sharding Constant (`tpu7x-16`, `2x2x4`, no OCS wraparound) | `DP=32/EP=32` (`1 × 2x2x4`) | `2 × DP=16/EP=16` (`2 × 2x2x2`) | `4 × DP=8/EP=8` (`4 × 2x2x1`) |
+|---|---:|---:|---:|
+| Local Routed MoE Experts / TensorCore (`E=384`, `K=6`) | `12` (`4` DSpark) | `24` (`8` DSpark) | `48` (`16` DSpark) |
+| Inter-Host ICI Collectives | Yes (`z=4` non-wraparound line) | Yes (intra-pair `z=2`) | **Zero** (single-host `2x2x1`) |
+| Resident Weight Footprint / TC (`/ Physical Chip`) | `18.06 GiB` (`36.12`) | `26.18 GiB` (`52.36`) | `42.43 GiB` (`84.86`) |
+| Effective Slice KV Pool (@ `92%` util; max `128K` FP8-KV seqs) | `2,120.3 GiB` (`9,850` seqs) | `1,860.4 GiB` (`8,642` seqs) | `1,340.5 GiB` (`6,227` seqs) |
+| FP4 W4A8 MoE Critical Group Size (`T_ep_crit` / `B_slice_crit`) | `10,003` / `10,003` | `10,003` / `20,007` | `10,003` / `40,013` |
+| Modeled `1K/960` Decode SoL (`k=5, tau=3.5`): `b=256` / `b=512` / `b=1024` / `b=2048` | `88.4K` / `124.8K` / `157.1K` / `180.4K tok/s` | `86.8K` / `141.9K` / `207.9K` / `271.0K tok/s` | `63.3K` / `113.2K` / `188.1K` / **`281.2K tok/s`** |
+| Modeled 20L CED Prefill SoL (`32K` / `128K`, `mnbt=2048`) | `1,789.9 ms` / `7,237.6 ms` (`75–76%` ICI) | `1,052.9 ms` / `4,289.5 ms` | **`786.1 ms` / `3,222.3 ms`** (`49.13 ms/2048-tok chunk`) |
+
+**Key Roofline Findings (`v7x-16`):**
+- **Sharp 3-way sharding crossover on `2x2x4` copper mesh (no OCS wraparound):** Under exposed collectives, `DP=32/EP=32` hits the `z=4` non-wraparound ICI wall early (`54.8%` ICI at `b=512, k=5`, `75.4%–76.2%` ICI in 32K–128K prefill). `4 × DP=8/EP=8` eliminates all inter-host ICI, making it **`2.25×–2.28×` faster** in idealized long-context prefill SoL and the highest-throughput layout at ultra-high saturation (`b >= 2048`, `281.2K tok/s` SoL), while still holding `6,227` concurrent `128K` FP8-KV sequences (`3,424` in BF16 KV).
+- **Measured efficiency vs. idealized SoL (`vllm-torchtpu` `4 × DP=8/EP=8`):** At `decode_c256` (`b=256, k=5`), pure K=5 active+gap cadence (`20.67 ms` p50, assisted by `dvfs_p_state=7`'s `+15.8%` clock boost) reaches **`68.5%`** of the `14.16 ms` `4 × DP=8/EP=8` `b=256, k=5` SoL; at `prefill_32k`, steady `T=2048` 20L CED chunk cadence (`106.00 ms` p50) reaches **`46.4%`** of the `49.13 ms/chunk` 20L CED SoL.
+
+---
+
+## 10. `vllm-torchtpu` Controlled Topology Progression & XProf Findings (TPU v7x-16)
+
+All 3 retained `v7x-16` configurations ran on `docker.io/vllm/vllm-torchtpu:nightly-20261217-3931756-v0.34.0` + `vllm-torchtpu` branch `forge/n7ppbnvn/dsv41-28-register`, `--kv-cache-dtype fp8`, `0` failed requests across all `36` primary cases and `12` replicate runs (`fleet-4x-dp8-ep8-ced-dspark-opt` and `dp32-ep32-ced-dspark-opt` shared **100% identical** flags, buckets `[16,64,96,192,384,2048]`, `agentx-dp8-ep-dspark`, host-local `/dev/shm` Engram, `execution=ced`, DSpark `K=5`, and `dvfs_p_state=7`, isolating pure topology):
+
+| Configuration | Topology & Key Delta | `512/256 c=1` | `1K/960 c=64` | `1K/960 c=512` (1-wave) | `1K/960 c=1024` (2-wave) | `1K/960 c=2048` | `128K c=1` TTFT | `32K c=64` Cold | `32K p30.4K c=64` | Outcome |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Baseline (40L Cold)** (`dp32-ep32-baseline-cold`) | `1 × DP=32/EP=32`, 40L Full, no PC, `k=1`, Gloo Engram, nominal DVFS (`1.0×`), buckets `[16,64,512,2048]` | `49.8` (`18.00ms`) | `2,279.2` | `13,455.7` | `23,328.2` | `33,852.8` | `33,522 ms` | `305.8` | `306.5` *(cold)* | Baseline (`24/24`, `0` fails; baseline XProf) |
+| **Tuned Full-Slice** (`dp32-ep32-ced-dspark-opt`) | `1 × DP=32/EP=32` + 20L CED + DSpark `K=5` + PC/SWA + `/dev/shm` Engram + `agentx-dp8-ep-dspark` + DVFS P7 (`1.158×`) + `[16,64,96,192,384,2048]` | `174.3` (`4.69ms`) | `4,843.4` (`11.94ms`) | `9,879.8` (`spec=0.0003`) | `23,443.8` (`23,758` `n=3`) | `37,767.6` (`26.91ms`) | `15,759 ms` | `696.8` (`735` `n=3`) | `1,718.2` (`1,738` `n=3`) | **Topology Control:** `2.13×` lower `128K` TTFT, `gsm8k 93.0%`, Needle `4/4`; loses **36/36** cases to `4 × DP=8/EP=8` |
+| **Optimized Fleet** (`fleet-4x-dp8-ep8-ced-dspark-opt`) | **`4 × DP=8/EP=8`** (4 single-host `2x2x1` replicas behind `prefix_router.py --mode least_inflight`, **zero inter-host ICI**; identical flags to above) | **`255.1`** (`3.48ms`) | **`12,582.7`** (`4.38ms`) | **`49,978.6`** (`5.47ms`; `20,526` 2-wave `n=3`) | **`47,255.0`** (`45,849` `n=3`, `14.66ms`) | **`48,797.0`** (`14.27ms`) | **`6,262 ms`** | **`1,611.2`** (`1,751` `n=3`) | **`4,633.5`** (`4,578` `n=3`) | **Selected Champion:** sweeps **36/36 (`1.29×–5.06×`)** vs. `DP=32/EP=32` and leads **32/36** vs. SGLang; `gsm8k 94.5%`, Needle `4/4` |
+
+### What Worked vs. What Did Not Work in `vllm-torchtpu` (TPU v7x-16, XProf Verified)
+
+Full archived XProf reports:
+- Baseline (`dp32-ep32-baseline-cold`): [vllm_v7x16_dp32_baseline_cold_xprof.md](results/v7x-16/tpu-agent-suite/diagnostics/vllm_v7x16_dp32_baseline_cold_xprof.md)
+- Optimized Fleet (`fleet-4x-dp8-ep8-ced-dspark-opt`): [vllm_v7x16_fleet_4x_dp8_opt_xprof.md](results/v7x-16/tpu-agent-suite/diagnostics/vllm_v7x16_fleet_4x_dp8_opt_xprof.md)
+- Tuned Full-Slice (`dp32-ep32-ced-dspark-opt`): [vllm_v7x16_dp32_opt_xprof.md](results/v7x-16/tpu-agent-suite/diagnostics/vllm_v7x16_dp32_opt_xprof.md)
+
+- **Worked — Eliminating Inter-Host ICI (`4 × DP=8/EP=8`) + Host-Local `/dev/shm` Engram + `agentx-dp8-ep-dspark` + DVFS P7:**
+  - Verified `dvfs_p_state=7` (`time_scale_multiplier=1.15789` on both optimized arms vs. nominal `1.0` on `dp32-ep32-baseline-cold`, so baseline-vs-optimized ratios include `+15.8%` TPU clock scaling alongside topology and software changes, whereas the controlled `4 × DP=8/EP=8` vs. tuned `DP=32/EP=32` comparison is 100% DVFS-matched), `0` XLA recompiles, and `0` cross-host Gloo `all_gather`/`all_to_all` (`_prepare_engram` fell `7×–15×` to `0.68–1.71 ms`).
+  - Even at **matched DSpark acceptance**, `4 × DP=8/EP=8` beat identical-flag `1 × DP=32/EP=32` by **`2.60×`** at `1K/960 c=64` (`spec=0.847` vs. `0.831`), **`1.93×`** on `1K/960 c=1024` `n=3` (`spec=0.494` vs. `0.509`), and **`2.38×`** on `32K c=64` `n=3` (`spec=0.493` vs. `0.499`).
+  - Pure `T=64` K=5 decode cadence reached **`19.85 ms` (`decode_c16`, `86.7%` duty)** — **`1.63×` faster per K=5 cycle** than SGLang optimized at matched per-host load (`c=16`/host = `2 seqs/DP-rank`, `32.35 ms`) with **zero draft↔verify sync bubble (`~0.03 ms` vs. SGLang `7.2–9.0 ms`)**. At `decode_c256`, `vllm 4 × DP=8/EP=8` measured **`20.67 ms`** (`91.8%` duty) at **`c=64`/host (`8 seqs/DP-rank`, fleet `c=256`)**, whereas SGLang's `decode_c256` trace (`61.32 ms`) ran at **`c=256`/host (`32 seqs/DP-rank`, `192` verify tokens = fleet `c=1024`, `4×` higher per-rank batch load)**, so those two `decode_c256` traces are not load-matched and are not directly divided.
+  - Pure `T=2048` 20L CED prefill chunk cadence fell **`5.08×`** vs. `DP=32` 40L baseline (`538.92 → 106.00 ms`, `97.1%` duty cycle, `16.21%–18.23%` HW MXU) and ran **`3.53×` faster per token** than SGLang 40L optimized (`373.76 ms / 2048 tok`), with EP=8 token activation `all-gather` shrinking **`14.63×`** (`52.69 → 3.60 ms`) and `fused_ep_moe_v2` shrinking **`8.25×`** (`308.24 → 37.34 ms`).
+- **Did NOT Work — Full-Slice `DP=32/EP=32` & Unpatched `DP=32` Early Prototype:**
+  - An early unpatched `dp32-ep32` launch omitting `agentx-dp8-ep-dspark`, `/dev/shm` Engram, DVFS P7, and intermediate decode buckets (`[16,64,512,2048]`) collapsed to `5,057 tok/s` (`TPOT=99.13 ms`, `spec=0.0005`) at `1K/960 c=512` and was aborted and replaced with the fully tuned `dp32-ep32-ced-dspark-opt` run above.
+  - Even with all tuned flags applied, `DP=32/EP=32` still lost all `36/36` workloads to `4 × DP=8/EP=8`, suffering severe DSpark acceptance collapse (`0.0003–0.039`) across `c=256–512` (`9,879.8` vs. `49,978.6 tok/s` at 1-wave `c=512`).
+- **Forensic XProf Diagnosis of `vllm`'s Wave-2 Mixed Prefill+Decode DSpark Drop (`c=256` & 2-wave `c=512`):**
+  - On `fleet-4x-dp8-ep8-ced-dspark-opt`, 1-wave `1K/960 c=512` (`n=512`) held `spec=0.723` (`49,978.6 tok/s`) and 2-wave `1K/960 c=1024` (`n=2048`) held `spec=0.47–0.52` (`45,849 ± 1,725 tok/s`), whereas mid-concurrency 2-wave mixed runs (`c=256 n=512`, `c=512 n=1024`) dropped to `spec=0.054–0.147` (`20,526 ± 3,354 tok/s` on `c=512 n=1024`, trailing SGLang `29,514 ± 1,911`).
+  - XProf (`vllm_v7x16_fleet_4x_dp8_opt_xprof.md` Section 7) ruled out XLA recompiles (`0`), skipped DSpark (`95/95` ran), and sync bubbles (`~0.03 ms`), and pinpointed the mechanism: during Wave-2 mixed `T=2048` steps (`32/62` Wave-2 steps = `74.4%` of TPU time), `execution=ced + swa_bounded_replay` runs `DEC_L20_39` on only `192`/`384` tokens and scatters them into **three zero-filled `bf16[2049,5120]` buffers (`broadcast.10`)** fed directly into `dflash.py:846` to populate DSpark's 3-layer paged KV pool, accompanied by an `8.0×/step` surge in `speculative_decoding_manager.py:428 upload` (`6 → 90`), `14` `compiled_shift_lookback_token_ids` calls, `8` `block_table.swap_row` events, and `33` `T=64↔T=2048` bucket toggles.
+- **XProf Capture Provenance Disclosures (`v7x-16`):**
+  - On `dp32-ep32-baseline-cold`, `prefill_32k` returned `start_http=0` and duplicated `decode_c256` (with a `97.44 s` open tail diluting whole-capture counters `7.3×`); embedded `PREFILL-2048` chunks inside both traces yielded exact chunk metrics (`507.12 ms` active + `32.55 ms` host gap).
+  - On `fleet-4x-dp8-ep8-ced-dspark-opt`, all 3 phases (`decode_c16`, `decode_c256`, `prefill_32k`) captured cleanly (`start_http=200`, distinct timestamps, 100% of Host 0's 8 TensorCores via even chip-owning ranks `0,2,4,6`); hardware trace buffers filled cleanly after `3.43 / 4.68 / 8.92 s` (`94 / 95 / 81` complete steps) and Hosts 1–3 were untraced.
+  - On `prefill_32k` (`c=4`/host across 8 DP ranks), uneven DP rank loading (`rank4` `97` real vs. `rank0` `33` real) created a conserved `1,680–1,703 ms` (`16.52 ms/chunk` = `15.6%`) 3-layer indexer `all-gather` barrier across all 8 TCs; peak HBM reached `94.43–94.61 / 94.74 GiB` (`0.13–0.32 GiB` free).
+  - **Tuned `DP=32/EP=32` Controlled Topology XProf Proof (`vllm_v7x16_dp32_opt_xprof.md`):** Non-MoE/non-EP XLA Ops matched `4 × DP=8/EP=8` to `0.007 ms` in pure `T=64` decode (`8.505` vs. `8.498 ms`), isolating 100% of the device slowdown to `2x2x4` non-wraparound `EP=32` inter-host ICI: pure `T=64` decode slowed `1.28×` wall / `1.48×` XLA Ops (`26.40` vs. `20.67 ms`; mixed avg `76.07` vs. `49.27 ms`) as `fused_ep_moe_v2 g12` ran `1.71×` slower than `g48` (`8.18` vs. `4.78 ms`) and token `all-gather` ran `4.63×` slower (`3.13` vs. `0.68 ms`); `prefill_32k` 20L CED slowed `2.44×` (`258.46` vs. `106.00 ms`, though `2.08×` faster than 40L cold baseline `538.92 ms`) as `g12` slowed `4.03×` (`150.51` vs. `37.34 ms`) and token `all-gather` slowed `7.83×` (`28.21` vs. `3.60 ms`); `decode_c16` slowed `1.64×` pure / `2.00×` mixed avg (`32.61 / 73.28 ms` vs. `19.85 / 36.73 ms`) due to `5.66×` slower 4-host `_dp_coordinated_step` `gloo:all_reduce` (`10.54–12.70 ms` p50 vs. `1.98 ms` → `12.09 ms` idle gap = `37.1%` wall) + `6.24 ms` cross-host PJRT launch-barrier skew. Peak HBM (`68.98–69.14 GiB`, `25.6–25.8 GiB` free, `<0.6%` frag vs. `94.5 GiB` on `4 × DP=8/EP=8`) was `DP=32/EP=32`'s sole advantage. Moreover, inside `DSPARK_DRAFT(T80)` of `decode_c256`, final draft MoE layer `g4.5` (byte-identical `backend_config` to `g4.3`/`g4.4`, `78.64 MB` FP4 weights = `21.3 µs` HBM floor) collapsed to `20.1 µs` p50 across all 8 Host-0 TCs on steps `0..95` (vs. `110.3 / 100.9 µs` on `g4.3`/`g4.4`) before jumping `2.5×–3.0×` at steps `96..98` as active seqs/rank drained `7 → 3`, compounded by 15 CED zero-filled aux-hidden scatter steps feeding `dflash.py:846` — explaining `DP=32/EP=32`'s `0.0003–0.039` DSpark collapse at `c=256–512`. (Host 0 ranks `0..7` = `8/32` TCs traced; Hosts 1–3 untraced.)
+
+---
+
+## 11. `sglang-torchtpu` Optimization Progression & XProf Findings (TPU v7x-16)
+
+Both configurations ran on `docker.io/lmsysorg/sglang:nightly-dev-tpu-20261230-9f14796` as **`4 × (TP=8/attn_dp=8/EP=8)`** single-host replicas across 4 hosts (`16` chips / `32` TensorCores, zero inter-host ICI, `--kv-cache-dtype bfloat16`), routed by `prefix_router.py --mode least_inflight` (`0` failed requests):
+
+| Configuration | Configuration Delta | `512/256 c=1` | `1K/960 c=256` | `1K/960 c=512` (1-wave) | `1K/960 c=1024` | `1K/960 c=2048` | `128K c=1` TTFT | `32K c=64` Cold | `32K p30.4K c=64` | Outcome |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Baseline (Cold)** (`baseline-cold`) | Radix off, `k=1`, legacy `gmm_v2` + two-level AR + DP-Attn AG, DVFS P7 | `47.5` (`19.44ms`) | `9,311.6` | `14,397.4` | `22,380.9` | `27,776.3` | `32,366 ms` | `714.4` | `719.0` *(cold)* | Baseline (`24/24`, `0` fails; baseline XProf) |
+| **Optimized (Fused EP + DSpark)** (`optimized-fused-ep-dspark`) | + `push_fused_moe` FP4 (`SGLANG_TPU_MOE_FUSED_EP_KERNEL_IMPL=auto`) + `SGLANG_SHARED_EXPERT_TP1=1` + Radix + SWA replay + DSpark `K=5` + prefill delayer + SC/RDMA flags | **`113.1`** (`6.86ms`) | **`20,386.3`** (`8.08ms`) | **`30,983.3`** (`29,514` 2-wave `n=3`) | **`38,699.8`** (`41,985` `n=3`) | **`45,923.2`** (`25.46ms`) | **`18,917 ms`** | **`917.8`** (`921` `n=3`) | **`3,240.9`** (`3,705` `n=3`) | **Selected Champion:** `2.15×` `c=512`, `1.65×` `c=2048`, `4.51×` (`5.15×` `n=3`) `32K` PC vs. cold baseline; `gsm8k 90.5%`, Needle `4/4` |
+
+**XProf Verified Findings (`sglang-torchtpu`, TPU v7x-16):**
+- Baseline: [sglang_v7x16_baseline_cold_xprof.md](results/v7x-16/tpu-agent-suite/diagnostics/sglang_v7x16_baseline_cold_xprof.md) · Optimized: [sglang_v7x16_optimized_fused_ep_dspark_xprof.md](results/v7x-16/tpu-agent-suite/diagnostics/sglang_v7x16_optimized_fused_ep_dspark_xprof.md)
+- **Target blocking collectives eliminated (`-100%`):** `push_fused_moe` + `SGLANG_SHARED_EXPERT_TP1=1` dropped target `distributed_all_reduce` + DP-Attn `all-gather` from `3.37 / 5.31 / 82.69 ms` to **`0.00 ms`** across all 3 phases, cutting `prefill_32k` MoE+collectives **`2.34×`** (`150.54 → 64.39 ms/1024-tok chunk`) and steady chunk cadence `-25.3%` (`250.15 → 186.88 ms`), while lifting async overlap to `90.2%–96.2%` and reducing peak HBM by `-3.1 GiB` (`88.3 → 85.2 GiB`).
+- **Remaining headroom vs. `vllm-torchtpu`:** (i) dual host↔TPU sync gaps in DSpark (`10.08 ms/cycle` = `31.2%` wall in `decode_c16`; `12.73 ms/cycle` = `20.8%` in `decode_c256`), (ii) SWA bounded-replay unvectorized TensorCore `gather_fusion` (`attention_backend.py:1088-1089` + `paged_swa`: `28.56 ms/chunk` = `15.3%` prefill wall; `9.12 ms` = `14.9%` `decode_c256` wall), (iii) `selection.py:64` `gather_fusion` (`13.88 ms/chunk` prefill), (iv) `3×/cycle` `cos_sin_cache_hbm_ref` full-table transpose (`1.04 ms/cycle`), (v) 40-layer prefill (no 20L CED path), and (vi) legacy collectives in the 3L DSpark draft (`0.36 / 1.19 ms`).
+
+---
+
+## 12. TPU v7x-16 Complete Replicate Variance (`n=3`, 4 Matched 16-Chip Workloads)
+
+All `v7x-16` replicates ran `r1`, `r2`, `r3` back-to-back with cache flush on one live deployment (`effective deployment n=1`, `0` failed requests):
+
+| Engine & Configuration | Case (`num_requests`) | Replicate Values (`output tok/s`) | Mean ± SD (`tok/s`) | CV | Mean TTFT p50 | Mean TPOT p50 |
+|---|---|---|---:|---:|---:|---:|
+| `vllm-torchtpu` Opt (`4 × DP=8/EP=8`) | `1K/960 c=512` (`n=1024`, 2-wave) | `22,203.0`, `22,710.3`, `16,663.7` | `20,525.7 ± 3,354.2` | `16.3%` | `582.9 ms` | `24.17 ms` |
+| `vllm-torchtpu` Opt (`4 × DP=8/EP=8`) | `1K/960 c=1024` (`n=2048`, 2-wave) | `47,830.4`, `45,038.8`, `44,679.0` | **`45,849.4 ± 1,725.0`** | `3.8%` | `692.9 ms` | `15.05 ms` |
+| `vllm-torchtpu` Opt (`4 × DP=8/EP=8`) | `32K/256 c=64` (`n=128`, cold) | `1,636.8`, `1,695.7`, `1,920.3` | **`1,750.9 ± 149.6`** | `8.5%` | `2,112.5 ms` | `20.46 ms` |
+| `vllm-torchtpu` Opt (`4 × DP=8/EP=8`) | `32K p30.4K hr100 c=64` (`n=128`) | `4,590.9`, `4,467.3`, `4,676.3` | **`4,578.2 ± 105.1`** | `2.3%` | `333.8 ms` | `9.29 ms` |
+| `vllm-torchtpu` Tuned (`DP=32/EP=32`) | `1K/960 c=512` (`n=1024`, 2-wave) | `9,961.1`, `9,897.6`, `9,450.8` | `9,769.9 ± 278.1` | `2.8%` | `1,766.3 ms` | `48.97 ms` |
+| `vllm-torchtpu` Tuned (`DP=32/EP=32`) | `1K/960 c=1024` (`n=2048`, 2-wave) | `24,719.3`, `23,420.3`, `23,134.0` | `23,757.9 ± 844.8` | `3.6%` | `1,355.5 ms` | `33.60 ms` |
+| `vllm-torchtpu` Tuned (`DP=32/EP=32`) | `32K/256 c=64` (`n=128`, cold) | `701.5`, `724.0`, `778.6` | `734.7 ± 39.6` | `5.4%` | `4,819.5 ms` | `60.68 ms` |
+| `vllm-torchtpu` Tuned (`DP=32/EP=32`) | `32K p30.4K hr100 c=64` (`n=128`) | `1,754.9`, `1,571.9`, `1,887.8` | `1,738.2 ± 158.6` | `9.1%` | `810.9 ms` | `29.02 ms` |
+| `sglang-torchtpu` Opt (`4 × TP=8/DP=8/EP=8`) | `1K/960 c=512` (`n=1024`, 2-wave) | `27,664.5`, `29,396.2`, `31,481.3` | **`29,514.0 ± 1,911.1`** | `6.5%` | `951.0 ms` | `11.66 ms` |
+| `sglang-torchtpu` Opt (`4 × TP=8/DP=8/EP=8`) | `1K/960 c=1024` (`n=2048`, 2-wave) | `42,750.5`, `40,600.0`, `42,603.9` | `41,984.8 ± 1,201.5` | `2.9%` | `1,320.8 ms` | `18.02 ms` |
+| `sglang-torchtpu` Opt (`4 × TP=8/DP=8/EP=8`) | `32K/256 c=64` (`n=128`, cold) | `925.2`, `911.7`, `925.6` | `920.9 ± 7.9` | `0.9%` | `6,829.5 ms` | `30.82 ms` |
+| `sglang-torchtpu` Opt (`4 × TP=8/DP=8/EP=8`) | `32K p30.4K hr100 c=64` (`n=128`) | `3,763.4`, `3,816.4`, `3,535.8` | `3,705.2 ± 149.1` | `4.0%` | `1,121.8 ms` | `10.10 ms` |
+
+---
+
+## 13. Raw Artifacts & Reproducibility Index
+
+- **Cloud TPU `v7x-16`:** [results/v7x-16/vllm-torchtpu/](results/v7x-16/vllm-torchtpu/) · [results/v7x-16/sglang-torchtpu/](results/v7x-16/sglang-torchtpu/) · [results/v7x-16/tpu-agent-suite/](results/v7x-16/tpu-agent-suite/) · [manifests/v7x-16/](manifests/v7x-16/)
 - **Cloud TPU `v7x-8`:** [results/v7x-8/vllm-torchtpu/](results/v7x-8/vllm-torchtpu/) · [results/v7x-8/sglang-torchtpu/](results/v7x-8/sglang-torchtpu/) · [results/v7x-8/tpu-agent-suite/](results/v7x-8/tpu-agent-suite/) · [manifests/v7x-8/](manifests/v7x-8/)
 - **Cloud TPU `v5p-16`:** [results/v5p-16/vllm-torchtpu/](results/v5p-16/vllm-torchtpu/) · [results/v5p-16/sglang-torchtpu/](results/v5p-16/sglang-torchtpu/) · [results/v5p-16/tpu-agent-suite/](results/v5p-16/tpu-agent-suite/) · [manifests/v5p-16/](manifests/v5p-16/)
 - **TPU `v5p` compatibility & optimization patches:** [patches/](patches/)

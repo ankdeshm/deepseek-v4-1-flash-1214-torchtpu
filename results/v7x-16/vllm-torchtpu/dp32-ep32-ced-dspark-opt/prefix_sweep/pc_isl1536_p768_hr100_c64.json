@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-ced-dspark-opt:pc_isl1536_p768_hr100_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1536,
+  "input_tokens_actual_mean": 1541.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 768,
+  "prefix_ratio": 0.5,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 15.916,
+  "req_per_s": 8.042,
+  "input_tok_s": 12397.85,
+  "output_tok_s": 2058.81,
+  "total_tok_s": 14456.66,
+  "output_tok_s_per_chip": 128.68,
+  "output_tok_s_per_user": 41.63,
+  "ttft_ms": {
+    "p50": 535.64,
+    "p90": 810.25,
+    "p99": 843.48,
+    "mean": 545.24,
+    "min": 258.08,
+    "max": 1018.97
+  },
+  "tpot_ms": {
+    "p50": 24.02,
+    "p90": 45.15,
+    "p99": 49.59,
+    "mean": 24.94
+  },
+  "itl_ms": {
+    "p50": 24.93,
+    "p90": 268.78,
+    "p99": 298.0,
+    "mean": 74.52
+  },
+  "e2e_ms": {
+    "p50": 6660.59,
+    "p90": 11896.3,
+    "p99": 13050.72,
+    "mean": 6904.88
+  },
+  "server_prefix_cache_hit_rate": 0.4242,
+  "server_spec_accept_rate": 0.4017,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 10924.0,
+    "vllm:spec_decode_num_draft_tokens_total": 54620.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 21941.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 21941.0,
+    "vllm:prefix_cache_queries_total": 197324.0,
+    "vllm:prefix_cache_hits_total": 83712.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 197324.0,
+    "vllm:generation_tokens_total": 32768.0
+  },
+  "sample_outputs": [
+    "moid memory batch pipeline routing tensor stream tensor batch\n[Query #106] score efficiency routing prefix scalar cluster packet reject sparse radix value bandwidth runtime engine tail unroll latency ",
+    " memory routing\n[Query #65] attention latency memory rotary scalar slice cluster queue sync latency unroll offset embedding gradient reject prefill hybrid frame partition norm reduce register draft no"
+  ],
+  "errors": []
+}

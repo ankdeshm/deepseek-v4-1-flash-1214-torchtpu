@@ -1,0 +1,77 @@
+{
+  "label": "v7x16_vllm_dp32-ep32-ced-dspark-opt:isl1k_osl960_c1024_r1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1024,
+  "input_tokens_actual_mean": 1029.2,
+  "output_tokens_target": 960,
+  "output_tokens_actual_mean": 960,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1024,
+  "num_requests": 2048,
+  "completed_requests": 2048,
+  "failed_requests": 0,
+  "wall_time_s": 79.536,
+  "req_per_s": 25.749,
+  "input_tok_s": 26500.37,
+  "output_tok_s": 24719.33,
+  "total_tok_s": 51219.7,
+  "output_tok_s_per_chip": 1544.96,
+  "output_tok_s_per_user": 31.0,
+  "ttft_ms": {
+    "p50": 1323.79,
+    "p90": 4536.39,
+    "p99": 5551.01,
+    "mean": 2062.26,
+    "min": 380.79,
+    "max": 5577.82
+  },
+  "tpot_ms": {
+    "p50": 32.26,
+    "p90": 46.75,
+    "p99": 56.57,
+    "mean": 31.16
+  },
+  "itl_ms": {
+    "p50": 53.93,
+    "p90": 299.62,
+    "p99": 341.64,
+    "mean": 110.6
+  },
+  "e2e_ms": {
+    "p50": 32817.1,
+    "p90": 46301.4,
+    "p99": 55682.4,
+    "mean": 31941.72
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.5112,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 16384.0,
+    "vllm:request_num_preemptions_count": 2048.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 553306.0,
+    "vllm:spec_decode_num_draft_tokens_total": 2766530.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 1414115.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 1414115.0,
+    "vllm:prefix_cache_queries_total": 2107737.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2107737.0,
+    "vllm:generation_tokens_total": 1966080.0
+  },
+  "sample_outputs": [
+    " routing batch routing batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch batch bat",
+    " register batch barrier routing batch pipeline latency batch latency batch latency batch latency batch latency batch latency batch latency batch latency batch latency batch latency batch latency batch"
+  ],
+  "errors": []
+}

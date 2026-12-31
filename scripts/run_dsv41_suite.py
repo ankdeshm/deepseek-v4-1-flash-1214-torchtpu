@@ -73,6 +73,15 @@ SUITES = {
         ("pc_isl32k_p30k4_hr100_c32", 32768, 256, 32, 64, 31130, 1.0, 1),
         ("pc_isl64k_p51k2_hr100_c16", 65536, 256, 16, 32, 52428, 1.0, 1),
     ],
+    "scale_16chip": [
+        ("isl512_osl256_c1024", 512, 256, 1024, 2048, 0, 0.0, 1),
+        ("isl1k_osl960_c1024", 1024, 960, 1024, 2048, 0, 0.0, 1),
+        ("isl1k_osl960_c2048", 1024, 960, 2048, 2048, 0, 0.0, 1),
+        ("isl32k_osl256_c64", 32768, 256, 64, 128, 0, 0.0, 1),
+        ("isl64k_osl256_c32", 65536, 256, 32, 64, 0, 0.0, 1),
+        ("isl128k_osl256_c16", 130560, 256, 16, 32, 0, 0.0, 1),
+        ("pc_isl32k_p30k4_hr100_c64", 32768, 256, 64, 128, 31130, 1.0, 1),
+    ],
 }
 
 
@@ -105,7 +114,7 @@ def main():
             time.sleep(1.0)
         out_json = os.path.join(args.out_dir, f"{name}.json")
         seed = args.seed_base + idx * 97
-        warmup_n = 16 if (pfx > 0 and hr > 0.0) else 0
+        warmup_n = (32 if args.num_chips >= 16 else 16) if (pfx > 0 and hr > 0.0) else 0
         cmd = [
             sys.executable,
             bench_py,

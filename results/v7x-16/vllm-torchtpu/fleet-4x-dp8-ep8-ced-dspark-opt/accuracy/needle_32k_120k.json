@@ -1,0 +1,49 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "base_url": "http://127.0.0.1:8080",
+  "passed": 4,
+  "total": 4,
+  "pass_rate": 1.0,
+  "cases": [
+    {
+      "target_tokens": 32768,
+      "actual_prompt_tokens": 30898,
+      "completion_tokens": 39,
+      "depth": 0.5,
+      "passkey": "ALPHA-7492-DELTA",
+      "response": "We need answer exact passkey. Need only passkey. It is ALPHA-7492-DELTA. Ensure no extra.</think>ALPHA-7492-DELTA",
+      "passed": true,
+      "latency_s": 2.923
+    },
+    {
+      "target_tokens": 65536,
+      "actual_prompt_tokens": 61855,
+      "completion_tokens": 39,
+      "depth": 0.5,
+      "passkey": "ORBIT-3816-QUARTZ",
+      "response": "We need answer exact passkey. Need only passkey. It is ORBIT-3816-QUARTZ. Ensure no extra.</think>ORBIT-3816-QUARTZ",
+      "passed": true,
+      "latency_s": 3.776
+    },
+    {
+      "target_tokens": 98304,
+      "actual_prompt_tokens": 92795,
+      "completion_tokens": 39,
+      "depth": 0.5,
+      "passkey": "COBALT-9204-PRISM",
+      "response": "We need answer exact passkey. Need only passkey. It is COBALT-9204-PRISM. Ensure no extra.</think>COBALT-9204-PRISM",
+      "passed": true,
+      "latency_s": 5.218
+    },
+    {
+      "target_tokens": 122880,
+      "actual_prompt_tokens": 115999,
+      "completion_tokens": 37,
+      "depth": 0.5,
+      "passkey": "ZENITH-5631-VECTOR",
+      "response": "We need answer exact passkey. Need only passkey. It is ZENITH-5631-VECTOR. Ensure no extra.</think>ZENITH-5631-VECTOR",
+      "passed": true,
+      "latency_s": 5.167
+    }
+  ]
+}
