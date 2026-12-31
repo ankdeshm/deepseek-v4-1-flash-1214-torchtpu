@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_optimized_v5p_champion_prefix_sweep:pc_isl32k_p25k6_hr80_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.4,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 26214,
+  "prefix_ratio": 0.8,
+  "hit_request_rate": 0.8,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 95.253,
+  "req_per_s": 0.672,
+  "input_tok_s": 22020.19,
+  "output_tok_s": 172.0,
+  "total_tok_s": 22192.2,
+  "output_tok_s_per_chip": 10.75,
+  "output_tok_s_per_user": 10.25,
+  "ttft_ms": {
+    "p50": 13109.66,
+    "p90": 34991.86,
+    "p99": 80124.96,
+    "mean": 19435.55,
+    "min": 3507.28,
+    "max": 84366.8
+  },
+  "tpot_ms": {
+    "p50": 97.53,
+    "p90": 126.64,
+    "p99": 136.74,
+    "mean": 95.18
+  },
+  "itl_ms": {
+    "p50": 356.56,
+    "p90": 617.23,
+    "p99": 662.91,
+    "mean": 370.71
+  },
+  "e2e_ms": {
+    "p50": 39615.12,
+    "p90": 59476.04,
+    "p99": 93523.95,
+    "mean": 43705.33
+  },
+  "server_prefix_cache_hit_rate": 0.5851,
+  "server_spec_accept_rate": 0.586,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 4190.0,
+    "vllm:spec_decode_num_draft_tokens_total": 20950.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 12276.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 12276.0,
+    "vllm:prefix_cache_queries_total": 2097497.0,
+    "vllm:prefix_cache_hits_total": 1227264.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097497.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " stream memory tensor position fabric rotary state rotary attention register sequence tensor memory stream rotary register matrix context tensor score rotary tensor register stream rotary rotary rotar",
+    " pipeline memory tensor stream tensor pipeline memory tensor stream tensor pipeline memory tensor stream tensor pipeline memory tensor stream tensor pipeline memory tensor stream tensor pipeline memor"
+  ],
+  "errors": []
+}

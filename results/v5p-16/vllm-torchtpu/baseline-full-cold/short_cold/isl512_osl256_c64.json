@@ -1,0 +1,73 @@
+{
+  "label": "vllm_v5p16_baseline_full_cold_short_cold:isl512_osl256_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 192,
+  "completed_requests": 192,
+  "failed_requests": 0,
+  "wall_time_s": 114.164,
+  "req_per_s": 1.682,
+  "input_tok_s": 868.89,
+  "output_tok_s": 430.54,
+  "total_tok_s": 1299.43,
+  "output_tok_s_per_chip": 26.91,
+  "output_tok_s_per_user": 8.36,
+  "ttft_ms": {
+    "p50": 3378.31,
+    "p90": 12967.73,
+    "p99": 18177.24,
+    "mean": 4956.43,
+    "min": 1006.47,
+    "max": 18187.44
+  },
+  "tpot_ms": {
+    "p50": 119.61,
+    "p90": 120.24,
+    "p99": 120.8,
+    "mean": 117.81
+  },
+  "itl_ms": {
+    "p50": 116.9,
+    "p90": 130.01,
+    "p99": 136.62,
+    "mean": 117.81
+  },
+  "e2e_ms": {
+    "p50": 33489.63,
+    "p90": 43537.98,
+    "p99": 48838.1,
+    "mean": 34998.49
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1536.0,
+    "vllm:request_num_preemptions_count": 192.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 99196.0,
+    "vllm:generation_tokens_total": 49152.0
+  },
+  "sample_outputs": [
+    " routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing routing",
+    " batch routing batch routing memory routing batch memory batch routing batch memory batch routing batch memory batch routing batch memory batch routing batch memory batch routing batch memory batch ro"
+  ],
+  "errors": []
+}

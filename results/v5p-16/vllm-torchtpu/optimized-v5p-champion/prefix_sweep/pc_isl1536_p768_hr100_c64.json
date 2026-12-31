@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_optimized_v5p_champion_prefix_sweep:pc_isl1536_p768_hr100_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1536,
+  "input_tokens_actual_mean": 1541.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 768,
+  "prefix_ratio": 0.5,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 52.523,
+  "req_per_s": 2.437,
+  "input_tok_s": 3757.14,
+  "output_tok_s": 623.88,
+  "total_tok_s": 4381.02,
+  "output_tok_s_per_chip": 38.99,
+  "output_tok_s_per_user": 15.38,
+  "ttft_ms": {
+    "p50": 1776.36,
+    "p90": 4108.71,
+    "p99": 6714.42,
+    "mean": 2215.95,
+    "min": 539.7,
+    "max": 6898.06
+  },
+  "tpot_ms": {
+    "p50": 65.0,
+    "p90": 108.8,
+    "p99": 136.89,
+    "mean": 71.67
+  },
+  "itl_ms": {
+    "p50": 133.26,
+    "p90": 380.94,
+    "p99": 384.38,
+    "mean": 226.74
+  },
+  "e2e_ms": {
+    "p50": 18860.84,
+    "p90": 29397.4,
+    "p99": 38500.26,
+    "mean": 20491.91
+  },
+  "server_prefix_cache_hit_rate": 0.4826,
+  "server_spec_accept_rate": 0.4376,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 10317.0,
+    "vllm:spec_decode_num_draft_tokens_total": 51585.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 22572.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 22572.0,
+    "vllm:prefix_cache_queries_total": 197336.0,
+    "vllm:prefix_cache_hits_total": 95232.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 197336.0,
+    "vllm:generation_tokens_total": 32768.0
+  },
+  "sample_outputs": [
+    " memory matrix pipeline memory barrier embedding memory routing memory rotary memory barrier routing rotary memory rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary r",
+    "\n[Query #39] rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotary rotar"
+  ],
+  "errors": []
+}

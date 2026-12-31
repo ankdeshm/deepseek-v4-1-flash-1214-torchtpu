@@ -1,0 +1,2545 @@
+diff --git a/src/vllm_torchtpu/compilation/shape_variants.py b/src/vllm_torchtpu/compilation/shape_variants.py
+index 43736da..728b3a5 100644
+--- a/src/vllm_torchtpu/compilation/shape_variants.py
++++ b/src/vllm_torchtpu/compilation/shape_variants.py
+@@ -566,6 +566,17 @@ def runnable_for(
+         return ready
+ 
+     reason = None if size is None else unsupported_reason(trace_shape_env(graph), size)
++    import os as _os
++    if (
++        reason is None
++        and _session is not None
++        and size is not None
++        and _os.environ.get("VLLM_TPU_RETRACE_EACH_BUCKET") == "1"
++        and getattr(_session, "_current_bucket", None) is not None
++        and size != _session._current_bucket
++    ):
++        reason = f"exact_bucket ({size} != {_session._current_bucket})"
++
+     if reason is None:
+         return None
+     if _session is None:
+@@ -837,6 +848,7 @@ def warmup_pass(
+     with warmup() as buckets:
+         with trace_only() if trace_first else contextlib.nullcontext() as deferred:
+             for num_tokens in token_paddings:
++                buckets._current_bucket = num_tokens
+                 logger.info("  -- num_tokens: %d", num_tokens)
+                 if buckets.needs_retrace(num_tokens):
+                     retrace(model, vllm_config, num_tokens)
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla.py b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla.py
+index b9cc657..3f9d34c 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla.py
+@@ -926,7 +926,7 @@ def mla_ragged_paged_attention(
+                 ),
+                 compiler_params=pltpu.CompilerParams(
+                     dimension_semantics=("arbitrary",),
+-                    vmem_limit_bytes=vmem_limit_bytes,
++                    vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+                     disable_bounds_checks=True,
+                 ),
+                 out_shape=jax.ShapeDtypeStruct(shape=q.shape, dtype=q.dtype),
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla_swa.py b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla_swa.py
+index 5a34cfa..d4483be 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla_swa.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/mla_swa.py
+@@ -1423,7 +1423,7 @@ def run_mla_batched_decode_kernel(
+             ),
+             compiler_params=pltpu.CompilerParams(
+                 dimension_semantics=("arbitrary",),
+-                vmem_limit_bytes=vmem_limit_bytes,
++                vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+                 disable_bounds_checks=True,
+             ),
+             out_shape=out_shape,
+@@ -1721,7 +1721,7 @@ def mla_sliding_window_ragged_paged_attention(
+                 ),
+                 compiler_params=pltpu.CompilerParams(
+                     dimension_semantics=("arbitrary",),
+-                    vmem_limit_bytes=vmem_limit_bytes,
++                    vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+                     disable_bounds_checks=True,
+                 ),
+                 out_shape=[
+@@ -1781,7 +1781,7 @@ def mla_sliding_window_ragged_paged_attention(
+             sm_scale=sm_scale,
+             sliding_window=sliding_window,
+             logical_page_size=logical_page_size,
+-            vmem_limit_bytes=vmem_limit_bytes,
++            vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             unnormalized_output=unnormalized_output,
+             seq_batch_sz=decode_seq_batch_size,
+         )
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/sparse_mla.py b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/sparse_mla.py
+index 07194ce..01ff7d4 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/sparse_mla.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/core_attention/sparse_mla.py
+@@ -822,7 +822,7 @@ def sparse_ragged_paged_attention(
+                 ),
+                 compiler_params=pltpu.CompilerParams(
+                     dimension_semantics=("arbitrary",),
+-                    vmem_limit_bytes=vmem_limit_bytes,
++                    vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+                     disable_bounds_checks=True,
+                 ),
+                 out_shape=jax.ShapeDtypeStruct(shape=q.shape, dtype=q.dtype),
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/fused_post_pre_kernel.py b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/fused_post_pre_kernel.py
+index e88f2f6..079a886 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/fused_post_pre_kernel.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/fused_post_pre_kernel.py
+@@ -176,7 +176,7 @@ def fused_post_pre_mixes(
+ 
+     compiler_params = pltpu.CompilerParams(
+         dimension_semantics=("parallel",),
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+         disable_bounds_checks=True,
+     )
+ 
+@@ -266,7 +266,7 @@ def mhc_fused_post_pre(
+         hc_pre_eps,
+         token_block_size=token_block_size,
+         gemm_precision=gemm_precision,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     _, post_mix_cur, comb_mix_cur = utils.mhc_pre_gates(
+         mixes,
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/post_kernel.py b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/post_kernel.py
+index b24b509..4643c76 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/post_kernel.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/post_kernel.py
+@@ -90,13 +90,13 @@ def mhc_post_2d(
+         num_tokens,
+         token_block_size,
+         vmem_need=_vmem_need,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     x2d, res2d, post2d, comb2d = utils.pad_to(padded_tokens, x2d, res2d, post2d, comb2d)
+ 
+     compiler_params = pltpu.CompilerParams(
+         dimension_semantics=("parallel",),
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+         disable_bounds_checks=True,
+     )
+ 
+@@ -154,6 +154,6 @@ def mhc_post(
+         post_layer_mix.reshape(-1, hc_mult, 1),
+         comb_res_mix.reshape(-1, hc_mult, hc_mult),
+         token_block_size=token_block_size,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     return out2d.reshape(*outer_shape, hc_mult, hidden_size)
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/pre_kernel.py b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/pre_kernel.py
+index f239266..675d676 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/mhc/pre_kernel.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/mhc/pre_kernel.py
+@@ -124,7 +124,7 @@ def mhc_pre_mixes(
+         num_tokens,
+         token_block_size,
+         vmem_need=_vmem_need,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     # Zero rows are safe: they produce zero mixes/sqrsum and are sliced
+     # off below.
+@@ -134,7 +134,7 @@ def mhc_pre_mixes(
+ 
+     compiler_params = pltpu.CompilerParams(
+         dimension_semantics=("parallel",),
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+         disable_bounds_checks=True,
+     )
+ 
+@@ -208,7 +208,7 @@ def mhc_pre_mixes_collapse(
+         num_tokens,
+         token_block_size,
+         vmem_need=_vmem_need,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     # Zero rows are safe: they produce zero mixes/sqrsum/layer rows and
+     # are sliced off below.
+@@ -216,7 +216,7 @@ def mhc_pre_mixes_collapse(
+ 
+     compiler_params = pltpu.CompilerParams(
+         dimension_semantics=("parallel",),
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+         disable_bounds_checks=True,
+     )
+ 
+@@ -296,7 +296,7 @@ def mhc_pre(
+         rms_eps,
+         hc_pre_eps,
+         token_block_size=token_block_size,
+-        vmem_limit_bytes=vmem_limit_bytes,
++        vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+     )
+     _, post_mix, comb_mix = utils.mhc_pre_gates(
+         mixes,
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/o_projection.py b/src/vllm_torchtpu/kernels/deepseek_v4/o_projection.py
+index df4ca80..6550fc1 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/o_projection.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/o_projection.py
+@@ -274,7 +274,7 @@ def wo_a_projection(
+             (tile_t, tile_r), lambda g, t, r: (t, g * num_r_tiles + r)
+         ),
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+@@ -527,7 +527,7 @@ def fused_reverse_rope_wo_a_projection_o_fetch(
+         compiler_params=pltpu.CompilerParams(
+             dimension_semantics=("arbitrary",),
+             collective_id=O_FETCH_COLLECTIVE_ID,
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/rope.py b/src/vllm_torchtpu/kernels/deepseek_v4/rope.py
+index 61388be..c075f2d 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/rope.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/rope.py
+@@ -441,7 +441,7 @@ def _rope_call(
+         grid_spec=grid_spec,
+         input_output_aliases=input_output_aliases,
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+@@ -591,7 +591,7 @@ def qnorm_rope(
+         grid_spec=grid_spec,
+         input_output_aliases=input_output_aliases,
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+@@ -731,7 +731,7 @@ def qnorm_rope_pair(
+         ),
+         grid_spec=grid_spec,
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/sparsecore_topk.py b/src/vllm_torchtpu/kernels/deepseek_v4/sparsecore_topk.py
+index 2b2042e..ae3bade 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/sparsecore_topk.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/sparsecore_topk.py
+@@ -796,6 +796,51 @@ def _pick_partition(b: int, n: int, k: int) -> int:
+     return p
+ 
+ 
++
++def _vpu_topk_exact(
++    scores: jax.Array,
++    k: int,
++    row_lengths: jax.Array,
++    *,
++    return_scores: bool = False,
++) -> jax.Array | tuple[jax.Array, jax.Array]:
++    """Exact VPU/XLA top-k fallback when SparseCore lane count != LANES (e.g. TPU v5p)."""
++    b, n = scores.shape
++    scores_f32 = (
++        scores
++        if scores.dtype == jnp.float32
++        else jax.lax.bitcast_convert_type(scores, jnp.float32)
++    )
++    col_idx = jnp.arange(n, dtype=jnp.int32)[None, :]
++    valid_col = col_idx < row_lengths[:, None]
++    masked_scores = jnp.where(
++        valid_col,
++        jnp.maximum(scores_f32, jnp.float32(-3.4e38)),
++        jnp.float32(-jnp.inf),
++    )
++    _, top_idxs = jax.lax.top_k(masked_scores, k)
++    valid_pick = (top_idxs < row_lengths[:, None]) & (
++        jnp.arange(k, dtype=jnp.int32)[None, :] < row_lengths[:, None]
++    )
++    sort_key = jnp.where(valid_pick, top_idxs.astype(jnp.int32), jnp.int32(n))
++    if return_scores:
++        raw_bits = (
++            scores
++            if scores.dtype == jnp.int32
++            else jax.lax.bitcast_convert_type(scores, jnp.int32)
++        )
++        picked_bits = jnp.take_along_axis(raw_bits, top_idxs, axis=-1)
++        sorted_idxs, sorted_bits = jax.lax.sort_key_val(
++            sort_key, picked_bits, dimension=-1
++        )
++        is_valid = sorted_idxs < n
++        out_idxs = jnp.where(is_valid, sorted_idxs, jnp.int32(-1))
++        out_bits = jnp.where(is_valid, sorted_bits, jnp.int32(BITS_NEG_INF))
++        return out_idxs, out_bits
++    sorted_idxs = jnp.sort(sort_key, axis=-1)
++    return jnp.where(sorted_idxs < n, sorted_idxs, jnp.int32(-1))
++
++
+ @functools.partial(
+     jax.jit,
+     static_argnames=(
+@@ -839,6 +884,10 @@ def sparsecore_topk(
+     else:
+         row_lengths = row_lengths.astype(jnp.int32)
+ 
++    sc = pltpu.get_tpu_info().sparse_core
++    if sc is None or sc.num_lanes != LANES:
++        return _vpu_topk_exact(scores, k, row_lengths, return_scores=return_scores)
++
+     p = _pick_partition(b, n, k)
+     return _sc_topk_direct(
+         scores,
+diff --git a/src/vllm_torchtpu/kernels/deepseek_v4/streamindex_topk/streamindex_topk.py b/src/vllm_torchtpu/kernels/deepseek_v4/streamindex_topk/streamindex_topk.py
+index af4c85b..6835368 100644
+--- a/src/vllm_torchtpu/kernels/deepseek_v4/streamindex_topk/streamindex_topk.py
++++ b/src/vllm_torchtpu/kernels/deepseek_v4/streamindex_topk/streamindex_topk.py
+@@ -1388,7 +1388,7 @@ def streamindex_topk(
+                 ),
+                 compiler_params=pltpu.CompilerParams(
+                     dimension_semantics=("arbitrary",),
+-                    vmem_limit_bytes=vmem_limit_bytes,
++                    vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+                     disable_bounds_checks=True,
+                 ),
+                 out_shape=jax.ShapeDtypeStruct(
+@@ -1840,7 +1840,7 @@ def streamindex_topk_dcp(
+             num_kv_pages_per_block=num_kv_pages_per_block,
+             num_queries_per_block=num_queries_per_block,
+             buffer_count=buffer_count,
+-            vmem_limit_bytes=vmem_limit_bytes,
++            vmem_limit_bytes=min(vmem_limit_bytes, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             decode_req_batch_size=decode_req_batch_size,
+             enable_early_exit=False,
+             kv_layout=kv_layout,
+diff --git a/src/vllm_torchtpu/kernels/fused_moe/v2/host.py b/src/vllm_torchtpu/kernels/fused_moe/v2/host.py
+index 3d11d96..92da2e1 100644
+--- a/src/vllm_torchtpu/kernels/fused_moe/v2/host.py
++++ b/src/vllm_torchtpu/kernels/fused_moe/v2/host.py
+@@ -195,7 +195,7 @@ def align_up(v, m):
+ 
+ def token_gather_window_rows(tile_m):
+     """Int32 rows in one aligned HBM-to-SMEM token-gather window."""
+-    return TOKEN_GATHER_TILES_PER_WINDOW * tile_m + TOKEN_GATHER_DMA_ALIGNMENT
++    return align_up(TOKEN_GATHER_TILES_PER_WINDOW * tile_m + TOKEN_GATHER_DMA_ALIGNMENT, TOKEN_GATHER_DMA_ALIGNMENT)
+ 
+ 
+ def token_gather_smem_bytes(tile_m):
+@@ -377,7 +377,13 @@ WEIGHT_FORMAT_NAMES = tuple(WEIGHT_FORMS)
+ def weight_form(weight_format):
+     """The record for a format; raises naming the accepted set."""
+     try:
+-        return WEIGHT_FORMS[WeightFormat(weight_format)]
++        wf = WeightFormat(weight_format)
++        if wf == WeightFormat.FP4 and pltpu.get_tpu_info().fp8_ops_per_second <= 0:
++            import os as _os
++            if _os.environ.get("VLLM_TPU_V5P_MOE_W4A8_INT8") == "1":
++                return WeightForm(WeightFormat.FP4, FP4, INT8, 127.0, "per_contraction_block", INT8)
++            return WeightForm(WeightFormat.FP4, FP4, BF16, None, "per_contraction_block", BF16)
++        return WEIGHT_FORMS[wf]
+     except ValueError:
+         raise NotImplementedError(
+             f"the fused EP MoE kernel takes weight formats "
+@@ -1768,8 +1774,8 @@ def vmem_tile_body_arrays(
+     # An eight-bit wire quantizes the down projection into a fresh array
+     # while down_bf16, the bf16 source it reduces over, is still live. A
+     # sixteen-bit wire ships down_bf16 itself and materializes nothing.
+-    if form.wire_dtype is FP8:
+-        arrays.append(("wire_rows", (tile_m, hidden), FP8))
++    if form.wire_dtype in (FP8, INT8):
++        arrays.append(("wire_rows", (tile_m, hidden), form.wire_dtype))
+     if weight_format == WeightFormat.FP4:
+         arrays.append(
+             (
+diff --git a/src/vllm_torchtpu/kernels/fused_moe/v2/kernel.py b/src/vllm_torchtpu/kernels/fused_moe/v2/kernel.py
+index b39c747..e39ce48 100644
+--- a/src/vllm_torchtpu/kernels/fused_moe/v2/kernel.py
++++ b/src/vllm_torchtpu/kernels/fused_moe/v2/kernel.py
+@@ -57,7 +57,39 @@ AXIS = "d"
+ # it keeps the live bf16 intermediate down; the width is a tuned choice.
+ QCHUNK = 512
+ # Output columns the four-bit FFN contracts at a time.
+-FP4_OUTPUT_CHUNK = 256
++def _unpack_fp4_e2m1fn_vpu(u32_tile):
++    nib = pltpu.bitcast(u32_tile, jnp.int4).astype(jnp.int32) & jnp.int32(0xF)
++    sign = jnp.left_shift(nib & jnp.int32(8), 28)
++    mag = nib & jnp.int32(7)
++    exp_mant = jnp.where(
++        mag == 0,
++        jnp.int32(0),
++        jnp.where(mag == 1, jnp.int32(0x3F000000), jnp.left_shift(mag + 252, 22)),
++    )
++    return lax.bitcast_convert_type(sign | exp_mant, jnp.float32).astype(jnp.bfloat16)
++
++
++def _unpack_fp4_e2m1fn_vpu_2x_int8(u32_tile):
++    nib = pltpu.bitcast(u32_tile, jnp.int4).astype(jnp.int32) & jnp.int32(0xF)
++    mag = nib & jnp.int32(7)
++    val2x = jnp.where(
++        mag <= 4,
++        mag,
++        jnp.where(mag == 5, jnp.int32(6), jnp.where(mag == 6, jnp.int32(8), jnp.int32(12))),
++    )
++    signed = jnp.where((nib & jnp.int32(8)) != 0, -val2x, val2x)
++    return signed.astype(jnp.int8)
++
++
++def rowquant_int8(x):
++    amax = _absmax_rows(x)
++    scale = amax.astype(jnp.float32) / 127.0
++    usable = (scale > 0.0) & jnp.isfinite(scale)
++    safe = jnp.where(usable, scale, jnp.float32(1.0))
++    q = jnp.where(usable, jnp.round(jnp.clip(x.astype(jnp.float32) / safe, -127.0, 127.0)), 0.0).astype(jnp.int8)
++    return q, jnp.where(usable, scale, jnp.float32(0.0))
++
++FP4_OUTPUT_CHUNK = 512
+ # Widest and narrowest output columns per weight-stream DMA on the
+ # single-slot fp4 path. DeepSeek-V4's 6144-wide gate/up and 7168-wide down
+ # slabs measured faster at 1024-column chunks than whole, and faster again
+@@ -245,6 +277,8 @@ def wire_row_and_scale(
+     down_bf16 = down.astype(jnp.bfloat16)
+     if wire_dtype is FP8:
+         return rowquant_fp8(down_bf16)
++    if wire_dtype == host.INT8:
++        return rowquant_int8(down_bf16)
+     rows = tile_m if tile_m is not None else down_bf16.shape[0]
+     return down_bf16, jnp.ones((rows, 1), jnp.float32)
+ 
+@@ -295,6 +329,18 @@ def _intermediate_rows(acc1, act_scale, inter, *, w1s, act_fn, w1b, requantize=T
+             amax = chunk_amax if amax is None else jnp.maximum(amax, chunk_amax)
+     if not requantize:
+         return jnp.concatenate(mid_chunks, axis=-1), None
++    if requantize == "int8":
++        mid_scale = amax.astype(jnp.float32) / 127.0
++        usable = (mid_scale > 0.0) & jnp.isfinite(mid_scale)
++        safe = jnp.where(usable, mid_scale, jnp.float32(1.0))
++        mid_q = jnp.concatenate(
++            [
++                jnp.where(usable, jnp.round(jnp.clip(chunk.astype(jnp.float32) / safe, -127.0, 127.0)), 0.0).astype(jnp.int8)
++                for chunk in mid_chunks
++            ],
++            axis=-1,
++        )
++        return mid_q, jnp.where(usable, mid_scale, jnp.float32(0.0))
+     mid_scale, mid_sinv, usable = row_scale(amax)
+     sinv_bf16 = mid_sinv.astype(jnp.bfloat16)
+     mid_q = jnp.concatenate(
+@@ -377,13 +423,23 @@ def expert_ffn_blockscale(
+             n_end = min(n_start + FP4_OUTPUT_CHUNK, n_out)
+             acc = None
+             for b in range(n_blocks):
+-                part = lax.dot_general(
+-                    lhs[:, b * qb : (b + 1) * qb],
+-                    rhs_block(b, n_start, n_end),
+-                    DN,
+-                    preferred_element_type=jnp.float32,
+-                )
+-                part = part * scales[b : (b + 1), n_start:n_end]
++                rhs_b = rhs_block(b, n_start, n_end)
++                if lhs.dtype == jnp.int8 and rhs_b.dtype == jnp.int8:
++                    part = lax.dot_general(
++                        lhs[:, b * qb : (b + 1) * qb],
++                        rhs_b,
++                        DN,
++                        preferred_element_type=jnp.int32,
++                    ).astype(jnp.float32)
++                    part = part * (0.5 * scales[b : (b + 1), n_start:n_end])
++                else:
++                    part = lax.dot_general(
++                        lhs[:, b * qb : (b + 1) * qb],
++                        rhs_b,
++                        DN,
++                        preferred_element_type=jnp.float32,
++                    )
++                    part = part * scales[b : (b + 1), n_start:n_end]
+                 acc = part if acc is None else acc + part
+             assert acc is not None
+             chunks.append(acc)
+@@ -393,7 +449,8 @@ def expert_ffn_blockscale(
+     # The block scales are already inside acc1, so the halves this builds
+     # are the true activation values and owe no further weight scale.
+     mid_q, mid_scale = _intermediate_rows(
+-        acc1, act_scale, inter, w1s=None, act_fn=act_fn, w1b=w1b
++        acc1, act_scale, inter, w1s=None, act_fn=act_fn, w1b=w1b,
++        requantize=("int8" if act_q.dtype == jnp.int8 else (act_scale is not None)),
+     )
+     acc2 = contract(mid_q, w2_block, w2s_blocks, n_blocks2, hidden)
+     return acc2, mid_scale
+@@ -1154,14 +1211,17 @@ def _build_fused_ep_moe_kernel(
+                     chunk_hooks[0](1, b, n_start)
+                 if wait_slab is not None and n_start == 0:
+                     wait_slab(w1_copy, b)
+-                block = pltpu.bitcast(
+-                    w1_vm[
+-                        slot,
+-                        pl.ds(b * packed_rows, packed_rows),
+-                        pl.ds(n_start, n_end - n_start),
+-                    ],
+-                    FP4,
+-                ).astype(FP8)
++                raw_w1 = w1_vm[
++                    slot,
++                    pl.ds(b * packed_rows, packed_rows),
++                    pl.ds(n_start, n_end - n_start),
++                ]
++                if form.act_dtype == host.INT8:
++                    block = _unpack_fp4_e2m1fn_vpu_2x_int8(raw_w1)
++                elif form.act_dtype == host.BF16:
++                    block = _unpack_fp4_e2m1fn_vpu(raw_w1)
++                else:
++                    block = pltpu.bitcast(raw_w1, FP4).astype(FP8)
+                 # slab_retired starts the next expert's gate/up DMA into the
+                 # same VMEM slot. That is only safe after the last read of
+                 # the current slab.
+@@ -1180,14 +1240,17 @@ def _build_fused_ep_moe_kernel(
+                     chunk_hooks[0](2, b, n_start)
+                 if wait_slab is not None and n_start == 0:
+                     wait_slab(w2_copy, b)
+-                block = pltpu.bitcast(
+-                    w2_vm[
+-                        slot,
+-                        pl.ds(b * packed_rows, packed_rows),
+-                        pl.ds(n_start, n_end - n_start),
+-                    ],
+-                    FP4,
+-                ).astype(FP8)
++                raw_w2 = w2_vm[
++                    slot,
++                    pl.ds(b * packed_rows, packed_rows),
++                    pl.ds(n_start, n_end - n_start),
++                ]
++                if form.act_dtype == host.INT8:
++                    block = _unpack_fp4_e2m1fn_vpu_2x_int8(raw_w2)
++                elif form.act_dtype == host.BF16:
++                    block = _unpack_fp4_e2m1fn_vpu(raw_w2)
++                else:
++                    block = pltpu.bitcast(raw_w2, FP4).astype(FP8)
+                 if chunk_hooks is not None:
+                     chunk_hooks[1](2, b, n_start)
+                 return block
+@@ -1234,7 +1297,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 0)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm0,
+                     token_gather_sem0,
+                 ).start(priority=0)
+@@ -1242,7 +1305,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 1)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm1,
+                     token_gather_sem1,
+                 ).start(priority=0)
+@@ -1254,7 +1317,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 0)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm0,
+                     token_gather_sem0,
+                 ).wait()
+@@ -1262,7 +1325,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 1)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm1,
+                     token_gather_sem1,
+                 ).wait()
+diff --git a/src/vllm_torchtpu/kernels/fused_moe/v2/layer.py b/src/vllm_torchtpu/kernels/fused_moe/v2/layer.py
+index 843985a..0bf41e1 100644
+--- a/src/vllm_torchtpu/kernels/fused_moe/v2/layer.py
++++ b/src/vllm_torchtpu/kernels/fused_moe/v2/layer.py
+@@ -75,6 +75,7 @@ from vllm_torchtpu.kernels.fused_moe.v2.kernel import (
+     combine_step_tokens,
+     combine_uses_kernel,
+     rowquant_fp8,
++    rowquant_int8,
+     scale_slab_fits,
+     slab_run_copy_pays,
+ )
+@@ -167,10 +168,13 @@ def _combine_arrivals(
+     # and a sublane index clamped on its own would pair the last sublane with
+     # the wrong lane. Neither position is ever negative.
+     rows = jnp.minimum(pos, recv_rows - 1)
+-    shift = pow2_shift(scale_lanes, "the mirror's lane count")
+-    scl = jnp.minimum(mirror_pos, scale_rows * scale_lanes - 1)
+-    row_scales = arrival_scales[jnp.right_shift(scl, shift), scl & (scale_lanes - 1)]
+-    coef = row_scales * topk_weights.astype(jnp.float32)
++    if arrivals.dtype == jnp.bfloat16:
++        coef = topk_weights.astype(jnp.float32)
++    else:
++        shift = pow2_shift(scale_lanes, "the mirror's lane count")
++        scl = jnp.minimum(mirror_pos, scale_rows * scale_lanes - 1)
++        row_scales = arrival_scales[jnp.right_shift(scl, shift), scl & (scale_lanes - 1)]
++        coef = row_scales * topk_weights.astype(jnp.float32)
+     row_bytes = hidden * jnp.dtype(arrivals.dtype).itemsize
+     if combine_uses_kernel(t_local, topk, row_bytes):
+         combine = build_combine_kernel(
+@@ -629,6 +633,7 @@ def fused_ep_moe_v2(
+     w1_scales_expert_second_minor=False,
+     w2_scales_expert_second_minor=False,
+     use_route_kernel=False,
++    logical_intermediate_size=None,
+ ):
+     """Run one MoE layer through the fused expert-parallel kernel.
+ 
+@@ -862,9 +867,10 @@ def fused_ep_moe_v2(
+     has_hash_ids = hash_topk_ids is not None
+     if scoring_fn not in SCORING_FNS:
+         raise ValueError(f"scoring_fn must be one of {SCORING_FNS}; got {scoring_fn!r}")
+-    if has_score_bias and score_bias.shape != (e_total,):
++    row_score_bias = has_score_bias and score_bias.ndim == 2
++    if has_score_bias and not (score_bias.shape == (e_total,) or score_bias.shape == (T, e_total)):
+         raise ValueError(
+-            f"score_bias must be one value per global expert, [{e_total}]; "
++            f"score_bias must be [{e_total}] or [{T}, {e_total}]; "
+             f"got {tuple(score_bias.shape)}"
+         )
+     if has_hash_ids:
+@@ -1027,7 +1033,10 @@ def fused_ep_moe_v2(
+             x_l = lax.optimization_barrier(x_l)
+         rows_bf16 = x_l.astype(jnp.bfloat16)
+         if form.quantized_activations:
+-            q_l, row_scale_l = rowquant_fp8(rows_bf16)
++            if form.act_dtype == jnp.int8:
++                q_l, row_scale_l = rowquant_int8(rows_bf16)
++            else:
++                q_l, row_scale_l = rowquant_fp8(rows_bf16)
+         else:
+             # The rows go on the wire as they arrived. There is no scale to
+             # carry, so nothing downstream builds or ships one.
+@@ -1062,7 +1071,7 @@ def fused_ep_moe_v2(
+             # Selection is based on (scores + score_bias_l); the weights come
+             # from the scores.
+             topk_weights, topk_idx = pallas_select(
+-                scores + score_bias_l.astype(jnp.float32)[None, :],
++                scores + (score_bias_l.astype(jnp.float32) if row_score_bias else score_bias_l.astype(jnp.float32)[None, :]),
+                 topk=topk,
+                 block_rows=select_rows,
+                 weight_scores=scores,
+@@ -1366,7 +1375,7 @@ def fused_ep_moe_v2(
+     hash_args = (hash_topk_ids,) if has_hash_ids else ()
+     in_specs = (
+         (P(ax),) * (5 + len(scale_args) + len(hash_args))
+-        + (P(),) * len(score_bias_args)
++        + ((P(ax),) if row_score_bias else (P(),)) * len(score_bias_args)
+         + (P(ax),) * len(bias_args)
+     )
+     args = (
+@@ -1410,6 +1419,7 @@ def fused_ep_moe_v2(
+         has_w2_bias and w2_bias.dtype,
+         scoring_fn,
+         has_score_bias and cast(jax.Array, score_bias).dtype,
++        bool(row_score_bias),
+         has_hash_ids and hash_topk_ids.dtype,
+         float(routed_scaling_factor),
+         stage,
+diff --git a/src/vllm_torchtpu/layers/adapter/quantization/fp8.py b/src/vllm_torchtpu/layers/adapter/quantization/fp8.py
+index 4707934..80388b8 100644
+--- a/src/vllm_torchtpu/layers/adapter/quantization/fp8.py
++++ b/src/vllm_torchtpu/layers/adapter/quantization/fp8.py
+@@ -189,18 +189,22 @@ def _dequantize_fp8_linear(
+         assert weight_block_size is not None
+         block_h, block_w = weight_block_size
+ 
++        if weight_scale_inv.dtype == torch.float8_e8m0fnu:
++            from vllm_torchtpu.layers.core.quantization import e8m0_to_fp32_bits
++            scale_f = e8m0_to_fp32_bits(weight_scale_inv.view(torch.uint8)).to(out_dtype)
++        else:
++            scale_f = weight_scale_inv.to(out_dtype)
++
+         out_dim, in_dim = weight_f.shape
+         if out_dim % block_h == 0 and in_dim % block_w == 0:
+             weight_f = weight_f.reshape(
+                 out_dim // block_h, block_h, in_dim // block_w, block_w
+             )
+-            weight_f = weight_f * weight_scale_inv.to(out_dtype).unsqueeze(1).unsqueeze(
+-                3
+-            )
++            weight_f = weight_f * scale_f.unsqueeze(1).unsqueeze(3)
+             weight_f = weight_f.reshape(out_dim, in_dim)
+         else:
+             scales = (
+-                weight_scale_inv.to(out_dtype)
++                scale_f
+                 .repeat_interleave(block_h, dim=0)
+                 .repeat_interleave(block_w, dim=1)
+             )
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/fused_moe_ep.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/fused_moe_ep.py
+index 959b382..fb2db4e 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/fused_moe_ep.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/fused_moe_ep.py
+@@ -53,7 +53,7 @@ from vllm_torchtpu.distributed.ep_mesh import (
+ )
+ from vllm_torchtpu.layers.adapter import token_padding
+ from vllm_torchtpu.logger import init_logger
+-from vllm_torchtpu.models.deepseek_v41.experimental.kernels.fused_moe_v2.host import (
++from vllm_torchtpu.kernels.fused_moe.v2.host import (
+     PACK4,
+     U32_SUBLANE_TILE,
+     token_gather_smem_bytes,
+@@ -165,7 +165,7 @@ def _build_op(
+     `row_score_bias` takes `score_bias` as [tokens, experts], sharded like the
+     tokens, instead of one replicated row.
+     """
+-    from vllm_torchtpu.models.deepseek_v41.experimental.kernels.fused_moe_v2 import (
++    from vllm_torchtpu.kernels.fused_moe.v2 import (
+         WeightFormat,
+         fused_ep_moe_v2,
+     )
+@@ -684,7 +684,7 @@ def fused_moe_ep_unsupported_reason(
+     packing = 2 if weight_format == "fp4" else 1
+     if w2.shape[1] != inter or w2.shape[2] * packing != hidden:
+         return f"w2 {tuple(w2.shape)} is not [E, {inter}, {hidden}]"
+-    from ..kernels.fused_moe_v2.kernel import ACT_FNS
++    from vllm_torchtpu.kernels.fused_moe.v2.kernel import ACT_FNS
+ 
+     if activation not in ACT_FNS:
+         return (
+@@ -767,7 +767,7 @@ def _unsupported_routing_reason(layer, *, supplies_hash_ids=False) -> str | None
+     """
+     from vllm_torchtpu.layers.adapter import moe_routing
+ 
+-    from ..kernels.fused_moe_v2.layer import SCORING_FNS
++    from vllm_torchtpu.kernels.fused_moe.v2.layer import SCORING_FNS
+ 
+     if layer.custom_routing_function is not None:
+         return (
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/fp8.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/fp8.py
+index 724991b..dd15a82 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/fp8.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/fp8.py
+@@ -234,6 +234,26 @@ class VllmFp8LinearMethodTPU(Fp8LinearMethod):
+         if getattr(layer, WEIGHT_FLIPPED_ATTR, False):
+             return  # already flipped; reload paths re-enter this hook
+         keep_vllm_layout = getattr(layer, KEEP_VLLM_LAYOUT_ATTR, False)
++        import os as _os
++        if (
++            not keep_vllm_layout
++            and not getattr(layer, "_keep_fp8_for_fused_attn", False)
++            and _os.environ.get("VLLM_TPU_V5P_INT8_DENSE") == "1"
++            and weight.dtype == torch.float8_e4m3fn
++            and weight_scale.ndim == 1
++            and weight_scale.shape[0] == ckpt_n_out
++        ):
++            # Requantize per-channel FP8 [n_out, n_in] -> native TPU v5p int8 W8A8.
++            w_f32 = weight.to(torch.float32) * weight_scale.to(torch.float32).unsqueeze(-1)
++            amax = w_f32.abs().amax(dim=-1).clamp(min=1e-12)
++            i8_scale = amax / 127.0
++            weight = torch.clamp(torch.round(w_f32 / i8_scale.unsqueeze(-1)), -127.0, 127.0).to(torch.int8)
++            weight_scale = i8_scale.to(weight_scale.dtype)
++            requant_dtype_name = "int8"
++            logger.info_once(
++                "VLLM_TPU_V5P_INT8_DENSE active: requantized dense linear %s -> int8",
++                getattr(layer, "prefix", "<linear>"),
++            )
+         if not keep_vllm_layout:
+             weight = weight.transpose(0, 1)
+ 
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/mxfp4.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/mxfp4.py
+index c752c3d..6cb49fc 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/mxfp4.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/adapter/quantization/mxfp4.py
+@@ -420,8 +420,17 @@ class VllmDeepseekV4Mxfp4MoEMethod(VllmMxfp4MoEMethod):
+         register_score_bias_buffer(layer)
+         # Row-padded scales avoid per-step relayouts; the helper also
+         # materializes their storage under the pinned runtime.
+-        w13_scale = _row_padded_flat_block_scale(layer.w13_weight_scale)
+-        w2_scale = _row_padded_flat_block_scale(layer.w2_weight_scale)
++        w13_scale = layer.w13_weight_scale.squeeze(2).contiguous()
++        w2_scale = layer.w2_weight_scale.squeeze(2).contiguous()
++        import os as _os
++        if _os.environ.get("VLLM_TPU_V5P_HOIST_MOE_SCALES") == "1":
++            from vllm_torchtpu.utils import fresh_buffer
++            w13_scale = fresh_buffer(w13_scale)
++            w2_scale = fresh_buffer(w2_scale)
++            synchronize_tensors([w13_scale, w2_scale])
++            logger.info_once(
++                "VLLM_TPU_V5P_HOIST_MOE_SCALES active: materialized static MoE FP4 scale buffers"
++            )
+         layer.register_buffer(
+             "_tpu_fused_w13_scale",
+             w13_scale,
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/common/engram.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/common/engram.py
+index 3060935..f7a4f09 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/common/engram.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/common/engram.py
+@@ -714,13 +714,62 @@ class DPSharedEngramStorage(upstream.DPSharedEngramStorage):
+     def load_weight(
+         self, param: torch.nn.Parameter, loaded_weight: torch.Tensor
+     ) -> None:
++        import os as _os, time as _time
+         start, rows = _shared_row_range(param.shape[0], self.group)
++        pread_info = getattr(loaded_weight, "_st_pread_info", None)
++        dst = param.data.narrow(0, start, rows)
++        if (
++            pread_info is not None
++            and loaded_weight.shape[0] != rows
++            and dst.is_contiguous()
++            and dst.element_size() == loaded_weight.element_size() == 1
++        ):
++            st_file, base_off, tname = pread_info
++            row_bytes = dst.stride(0) * dst.element_size()
++            vocab_start = int(getattr(param, "engram_vocab_start", 0))
++            file_off = base_off + (vocab_start + start) * row_bytes
++            total_bytes = rows * row_bytes
++            dst_mv = memoryview(dst.view(torch.uint8).numpy().reshape(-1))
++            t0 = _time.monotonic()
++            fd = _os.open(st_file, _os.O_RDONLY)
++            try:
++                done = 0
++                last_evict = 0
++                chunk = 32 * 1024 * 1024
++                while done < total_bytes:
++                    n = min(chunk, total_bytes - done)
++                    buf = _os.pread(fd, n, file_off + done)
++                    if not buf:
++                        raise EOFError(f"Short pread on {st_file} at {file_off + done}")
++                    dst_mv[done : done + len(buf)] = buf
++                    done += len(buf)
++                    if done - last_evict >= 256 * 1024 * 1024:
++                        try:
++                            _os.posix_fadvise(fd, file_off + last_evict, done - last_evict, _os.POSIX_FADV_DONTNEED)
++                        except OSError:
++                            pass
++                        last_evict = done
++                if done > last_evict:
++                    try:
++                        _os.posix_fadvise(fd, file_off + last_evict, done - last_evict, _os.POSIX_FADV_DONTNEED)
++                    except OSError:
++                        pass
++            finally:
++                _os.close(fd)
++            dt = max(_time.monotonic() - t0, 1e-6)
++            logger.info(
++                "V4.1 Engram pread %s rows [%d, %d): %.2f GB in %.1fs (%.1f MB/s)",
++                tname, vocab_start + start, vocab_start + start + rows,
++                total_bytes / 1e9, dt, (total_bytes / 1e6) / dt,
++            )
++            torch.distributed.barrier(group=self.group.cpu_group)
++            return
+         if loaded_weight.shape[0] != rows:
+             # A full table, rather than this rank's row slice.
+             loaded_weight = loaded_weight.narrow(
+                 0, param.engram_vocab_start + start, rows
+             )
+-        _load_local_rows(param.data.narrow(0, start, rows), loaded_weight)
++        _load_local_rows(dst, loaded_weight)
+         # Every rank loads each tensor once, so barrier counts match.
+         torch.distributed.barrier(group=self.group.cpu_group)
+ 
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/common/mhc.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/common/mhc.py
+index ad47385..9d252fd 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/common/mhc.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/common/mhc.py
+@@ -51,6 +51,21 @@ def _pre_gates(
+ 
+     mixes = mixes * jax.lax.rsqrt(sqrsum / (hc_mult * hidden_size) + rms_eps)
+ 
++    import os as _os
++    if (
++        _os.environ.get("VLLM_TPU_V5P_MHC_PALLAS") == "1"
++        and hc_mult == 4
++        and mixes.shape[-1] == 24
++        and abs(float(hc_post_mult_value) - 2.0) < 1e-6
++        and abs(float(hc_pre_eps) - float(hc_sinkhorn_eps)) < 1e-9
++    ):
++        import sys as _sys
++        if "/dev/shm/dsv41_bench" not in _sys.path:
++            _sys.path.insert(0, "/dev/shm/dsv41_bench")
++        from hc_split_sinkhorn_pallas import hc_split_sinkhorn_pallas
++        return hc_split_sinkhorn_pallas(
++            mixes, hc_scale, hc_base, sinkhorn_iters=sinkhorn_repeat, eps=hc_sinkhorn_eps
++        )
+     pre_logits = mixes[:, :hc_mult] * hc_scale[0] + hc_base[:hc_mult]
+     pre_mix = jax.nn.sigmoid(pre_logits) + hc_pre_eps
+ 
+@@ -848,6 +863,15 @@ def _residual_mean(residual: torch.Tensor) -> torch.Tensor:
+     return (summed * 0.25).to(residual.dtype)
+ 
+ 
++@torch._dynamo.assume_constant_result
++def _supports_shifted_post_pre_rms() -> bool:
++    try:
++        from jax.experimental.pallas import tpu as pltpu
++        return pltpu.get_tpu_info().chip_version == pltpu.ChipVersion.TPU_7X
++    except Exception:
++        return False
++
++
+ def shifted_post_pre(
+     x,
+     residual,
+@@ -877,7 +901,7 @@ def shifted_post_pre(
+     if residual.device.type == "tpu" and _post_pre_flat_op is not None:
+         if pre_mix is None:
+             pre_mix = _default_pre_mix(residual, hc_scale.dtype)
+-        if fuse_rms and norm_weight is not None:
++        if fuse_rms and norm_weight is not None and _supports_shifted_post_pre_rms():
+             op = get_shifted_post_pre_rms_op()
+             flat_new, post_mix, comb_mix, value, next_pre = op(
+                 x,
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/attention_preprocessing/rope_gather.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/attention_preprocessing/rope_gather.py
+index e63be99..9fe85d4 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/attention_preprocessing/rope_gather.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/attention_preprocessing/rope_gather.py
+@@ -142,6 +142,9 @@ def _select_half(rows: jax.Array, clamped: jax.Array) -> jax.Array:
+ 
+ 
+ def _has_sparse_core() -> bool:
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_ROPE_SC", "0") == "1":
++        return False
+     from jax.experimental.pallas import tpu as pltpu
+ 
+     # Check the device, not only the backend name: host-traced TPU branches
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/cache.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/cache.py
+index 9208b82..79a889c 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/cache.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/cache.py
+@@ -79,6 +79,19 @@ def gather_csa2_kv_sc(
+         return jnp.zeros((*records.shape, 128), jnp.int32), jnp.zeros(
+             records.shape, jnp.float32
+         )
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_CSA2_GATHER_SC") == "1":
++        flat = records.reshape(-1)
++        w_out = jnp.zeros((flat.size, 128), jnp.int32)
++        s_out = jnp.zeros((flat.size,), jnp.float32)
++        base = 0
++        for bank, sbank in zip(banks, scale_banks, strict=True):
++            valid = (flat >= base) & (flat < base + bank.shape[0])
++            idx = jnp.where(valid, flat - base, bank.shape[0])
++            w_out = jnp.where(valid[:, None], bank.at[idx].get(mode="fill", fill_value=0), w_out)
++            s_out = jnp.where(valid, sbank.at[idx].get(mode="fill", fill_value=0.0), s_out)
++            base += bank.shape[0]
++        return w_out.reshape(*records.shape, 128), s_out.reshape(records.shape)
+     if deep:
+         return _gather_sc_banked_deep(banks, scale_banks, records)
+     return _gather_sc_banked(banks, scale_banks, records)
+@@ -445,6 +458,18 @@ def publish_csa2_kv(
+         raise ValueError("Encoded publication has incompatible shapes")
+     if not records.size:
+         return words, scales
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_CSA2_PUBLISH_SC") == "1":
++        out_w, out_s = [], []
++        flat_s = encoded_scales.reshape(-1)
++        base = 0
++        for bank, sbank in zip(banks, scale_banks, strict=True):
++            valid = (records >= base) & (records < base + bank.shape[0])
++            idx = jnp.where(valid, records - base, bank.shape[0])
++            out_w.append(bank.at[idx].set(encoded_words, mode="drop"))
++            out_s.append(sbank.at[idx].set(flat_s, mode="drop"))
++            base += bank.shape[0]
++        return (tuple(out_w), tuple(out_s)) if banked else (out_w[0], out_s[0])
+     info = pltpu.get_tpu_info().sparse_core
+     assert info is not None
+     lanes, cores = info.num_lanes, info.num_cores * info.num_subcores
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/csa2.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/csa2.py
+index 87a260f..7cbf59c 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/csa2.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/csa2.py
+@@ -175,6 +175,31 @@ def _csa2_kernel_impl(
+     ) = scratch
+     tokens, heads = positions_ref.shape[0], q_hbm.shape[1]
+     bq = q_buf.shape[1]
++    _mxu_heads = pl.cdiv(heads, 16) * 16
++    if pltpu.get_tpu_info().num_accumulators > 0:
++        def _mm_push_rhs(rhs, slot, mxu, transpose=False):
++            pltpu.matmul_push_rhs(rhs, slot, mxu, transpose=transpose)
++        def _mm_acc_lhs(mxu, acc_idx, lhs, load_staged_rhs=None):
++            pltpu.matmul_acc_lhs(accumulators[mxu][acc_idx], lhs, load_staged_rhs=load_staged_rhs)
++        def _mm_pop(mxu, acc_idx):
++            return pltpu.matmul_pop(accumulators[mxu][acc_idx])
++    else:
++        _vmem_acc, _staged_rhs = accumulators
++        _active_slot = [0, 0]
++        def _mm_push_rhs(rhs, slot, mxu, transpose=False):
++            _staged_rhs[mxu][slot][...] = (rhs.T if transpose else rhs).astype(jnp.bfloat16)
++        def _mm_acc_lhs(mxu, acc_idx, lhs, load_staged_rhs=None):
++            if load_staged_rhs is not None:
++                _active_slot[mxu] = load_staged_rhs
++            rhs = _staged_rhs[mxu][_active_slot[mxu]][...]
++            prod = lax.dot_general(
++                lhs.astype(jnp.bfloat16), rhs, (((1,), (0,)), ((), ())), preferred_element_type=jnp.float32
++            )
++            _vmem_acc[mxu][acc_idx][...] = _vmem_acc[mxu][acc_idx][...] + prod
++        def _mm_pop(mxu, acc_idx):
++            val = _vmem_acc[mxu][acc_idx][...]
++            _vmem_acc[mxu][acc_idx][...] = jnp.zeros((_mxu_heads, 256), jnp.float32)
++            return val
+     batch = pages_ref.shape[1]
+     rows_per_token = 2 if swa_hbm[0].dtype == jnp.int32 else 1
+     cache_page_size = swa_hbm[0].shape[1] // rows_per_token
+@@ -343,7 +368,7 @@ def _csa2_kernel_impl(
+         for i in range(bq):
+             pv_raw[i] = jnp.concatenate(
+                 [
+-                    pltpu.matmul_pop(accumulators[mxu][bq + i])[:heads]
++                    _mm_pop(mxu, bq + i)[:heads]
+                     for mxu in range(2)
+                 ],
+                 axis=1,
+@@ -429,7 +454,7 @@ def _csa2_kernel_impl(
+ 
+         def preload_next(mxu):
+             def push():
+-                pltpu.matmul_push_rhs(
++                _mm_push_rhs(
+                     (swa_work[1 - bank])[:, pl.ds(mxu * 256, 256)],
+                     1,
+                     mxu,
+@@ -448,13 +473,14 @@ def _csa2_kernel_impl(
+             for mxu in range(2):
+                 ks = pl.ds(mxu * 256, 256)
+                 if first_tile:
+-                    pltpu.matmul_push_rhs(swa_ref[:, ks], 0, mxu, transpose=True)
++                    _mm_push_rhs(swa_ref[:, ks], 0, mxu, transpose=True)
+                 for r in range(size):
+                     lhs = jnp.pad(
+                         q_ref[first + r, :, ks], ((0, mxu_heads - heads), (0, 0))
+                     )
+-                    pltpu.matmul_acc_lhs(
+-                        accumulators[mxu][r],
++                    _mm_acc_lhs(
++                        mxu,
++                        r,
+                         lhs,
+                         load_staged_rhs=(0 if first_tile else 1) if r == 0 else None,
+                     )
+@@ -462,7 +488,7 @@ def _csa2_kernel_impl(
+         def swa_qk_pop(first, size):
+             for r in range(size):
+                 halves = [
+-                    pltpu.matmul_pop(accumulators[mxu][r])[:heads] for mxu in range(2)
++                    _mm_pop(mxu, r)[:heads] for mxu in range(2)
+                 ]
+                 if non_causal:
+                     start, end = left, right
+@@ -499,6 +525,8 @@ def _csa2_kernel_impl(
+                                 half = pltpu.bitcast(pairs, jnp.uint16)
+                             bits = half.astype(jnp.uint8)
+                             values = lax.bitcast_convert_type(bits, jnp.float8_e4m3fn)
++                            if main_kv_ref.dtype == jnp.bfloat16:
++                                values = values.astype(jnp.bfloat16)
+                             subrows = pl.ds(row + subrow, 32)
+                             main_kv_ref[i, subrows, pl.ds(group * 128, 128)] = values
+ 
+@@ -510,7 +538,7 @@ def _csa2_kernel_impl(
+                 ks = pl.ds(block * 256, 256)
+                 for mxu in range(2):
+                     ns = pl.ds(mxu * 256, 256)
+-                    pltpu.matmul_push_rhs(
++                    _mm_push_rhs(
+                         main_kv_ref[i, ns, ks], tile_index % 2, mxu, transpose=True
+                     )
+ 
+@@ -522,8 +550,9 @@ def _csa2_kernel_impl(
+                 ks = pl.ds(block * 256, 256)
+                 for mxu in range(2):
+                     lhs = jnp.pad(q_ref[i, :, ks], ((0, mxu_heads - heads), (0, 0)))
+-                    pltpu.matmul_acc_lhs(
+-                        accumulators[mxu][r],
++                    _mm_acc_lhs(
++                        mxu,
++                        r,
+                         lhs,
+                         load_staged_rhs=tile_index % 2,
+                     )
+@@ -565,7 +594,7 @@ def _csa2_kernel_impl(
+                 ks = pl.ds(block * 256, 256)
+                 for mxu in range(2):
+                     ns = pl.ds(mxu * 256, 256)
+-                    pltpu.matmul_push_rhs(
++                    _mm_push_rhs(
+                         main_kv_ref[i, ks, ns], tile_index % 2, mxu, transpose=False
+                     )
+ 
+@@ -579,8 +608,9 @@ def _csa2_kernel_impl(
+                     lhs = jnp.pad(
+                         main_p_ref[i, :, ks], ((0, mxu_heads - heads), (0, 0))
+                     )
+-                    pltpu.matmul_acc_lhs(
+-                        accumulators[mxu][bq + r],
++                    _mm_acc_lhs(
++                        mxu,
++                        bq + r,
+                         lhs,
+                         load_staged_rhs=tile_index % 2,
+                     )
+@@ -588,11 +618,12 @@ def _csa2_kernel_impl(
+ 
+         def swa_pv(indices):
+             for mxu in range(2):
+-                pltpu.matmul_push_rhs(swa_ref[:, pl.ds(mxu * 256, 256)], 0, mxu)
++                _mm_push_rhs(swa_ref[:, pl.ds(mxu * 256, 256)], 0, mxu)
+                 for r, i in enumerate(indices):
+                     lhs = jnp.pad(swa_p_ref[i], ((0, mxu_heads - heads), (0, 0)))
+-                    pltpu.matmul_acc_lhs(
+-                        accumulators[mxu][bq + r],
++                    _mm_acc_lhs(
++                        mxu,
++                        bq + r,
+                         lhs,
+                         load_staged_rhs=0 if r == 0 else None,
+                     )
+@@ -630,7 +661,7 @@ def _csa2_kernel_impl(
+         main_qk_compute(indices)
+         for r, i in enumerate(indices):
+             logits = jnp.concatenate(
+-                [pltpu.matmul_pop(accumulators[mxu][r])[:heads] for mxu in range(2)],
++                [_mm_pop(mxu, r)[:heads] for mxu in range(2)],
+                 axis=1,
+             )
+             softmax((i,), (logits,))
+@@ -766,16 +797,44 @@ def _csa2_kernel(
+     bq, heads = q_buf.shape[1], q_hbm.shape[1]
+     batch, tokens = pages_ref.shape[1], positions_ref.shape[0]
+     mxu_heads = pl.cdiv(heads, 16) * 16
+-    accumulators = tuple(
+-        tuple(
+-            jax.empty_ref(
+-                jax.ShapeDtypeStruct((mxu_heads, 256), jnp.float32),
+-                memory_space=pltpu.ACC(mxu),
++    _use_hw_acc = pltpu.get_tpu_info().num_accumulators > 0
++    if _use_hw_acc:
++        accumulators = tuple(
++            tuple(
++                jax.empty_ref(
++                    jax.ShapeDtypeStruct((mxu_heads, 256), jnp.float32),
++                    memory_space=pltpu.ACC(mxu),
++                )
++                for _ in range(2 * bq)
+             )
+-            for _ in range(2 * bq)
++            for mxu in range(2)
+         )
+-        for mxu in range(2)
+-    )
++    else:
++        _acc_refs = tuple(
++            tuple(
++                jax.empty_ref(
++                    jax.ShapeDtypeStruct((mxu_heads, 256), jnp.float32),
++                    memory_space=pltpu.VMEM,
++                )
++                for _ in range(2 * bq)
++            )
++            for _ in range(2)
++        )
++        _staged_rhs = tuple(
++            tuple(
++                jax.empty_ref(
++                    jax.ShapeDtypeStruct((256, 256), jnp.bfloat16),
++                    memory_space=pltpu.VMEM,
++                )
++                for _ in range(2)
++            )
++            for _ in range(2)
++        )
++        _zeros_acc = jnp.zeros((mxu_heads, 256), jnp.float32)
++        for _m in range(2):
++            for _i in range(2 * bq):
++                _acc_refs[_m][_i][...] = _zeros_acc
++        accumulators = (_acc_refs, _staged_rhs)
+ 
+     def run(uniform):
+         _csa2_kernel_impl(
+@@ -822,11 +881,9 @@ def _check_tpu7x(func_name: str) -> pltpu.TpuInfo:
+         )
+     tpu_info = pltpu.get_tpu_info()
+     if (
+-        tpu_info.generation != 7
++        tpu_info.generation < 5
+         or tpu_info.num_lanes != 128
+         or tpu_info.num_sublanes != 8
+-        or tpu_info.mxu_column_size != 256
+-        or tpu_info.num_accumulators is None
+     ):
+         raise RuntimeError(
+             f"{func_name} requires TPU7x (8x128 lanes, 256-col MXU with ACC), got "
+@@ -973,7 +1030,7 @@ def csa2(
+             return out, kv_out
+         return jnp.zeros_like(q)
+     assert tpu_info.num_accumulators is not None
+-    bq = min(bq, tokens, tpu_info.num_accumulators // (pl.cdiv(heads, 16) * 4))
++    bq = min(bq, tokens, (tpu_info.num_accumulators or 128) // (pl.cdiv(heads, 16) * 4))
+     fixed_tiles = batch == 1 and tokens % bq == 0
+     tile_capacity = (
+         tokens // bq if fixed_tiles else min(tokens, pl.cdiv(tokens, bq) + batch)
+@@ -1069,7 +1126,7 @@ def csa2(
+                     banks[0].dtype,
+                 ),
+                 pltpu.VMEM((2, bq, heads, 512), jnp.bfloat16),
+-                pltpu.VMEM((bq, 512, 512), jnp.float8_e4m3fn) if has_main else None,
++                pltpu.VMEM((bq, 512, 512), jnp.float8_e4m3fn if tpu_info.fp8_ops_per_second > 0 else jnp.bfloat16) if has_main else None,
+                 pltpu.VMEM((2, 256, 512), jnp.bfloat16),
+                 pltpu.VMEM((bq, heads, 256), jnp.float32),
+                 pltpu.VMEM((bq, heads, 512), jnp.bfloat16) if has_main else None,
+@@ -1086,6 +1143,7 @@ def csa2(
+         compiler_params=pltpu.CompilerParams(
+             disable_bounds_checks=True,
+             disable_semaphore_checks=True,
++            vmem_limit_bytes=max(32 * 1024 * 1024, tpu_info.vmem_capacity_bytes - 4 * 1024 * 1024),
+         ),
+         name="csa2",
+     )(
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/paged_swa.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/paged_swa.py
+index 2bb7676..07dda01 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/paged_swa.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/csa2/paged_swa.py
+@@ -231,6 +231,20 @@ def _publish_packed(
+ 
+     Row r reads mask row ``masks[r % len(masks)]`` and lands at ``row + offset``.
+     """
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_SWA_PUBLISH_SC") == "1":
++        rows = jnp.where(ids >= 0, ids + offset, ids) if offset else ids
++        row_masks = masks[jnp.arange(ids.size) % masks.shape[0]]
++        out_banks = []
++        base = 0
++        for bank in banks:
++            valid = (rows >= base) & (rows < base + bank.shape[0])
++            idx = jnp.where(valid, rows - base, bank.shape[0])
++            old_rows = bank.at[idx].get(mode="fill", fill_value=0)
++            updated = (old_rows & ~row_masks) | words
++            out_banks.append(bank.at[idx].set(updated, mode="drop"))
++            base += bank.shape[0]
++        return (out_banks[0], out_banks[1]) if isinstance(raw, tuple) else out_banks[0]
+     lanes, cores = info.num_lanes, info.num_cores * info.num_subcores
+     if ids.size % masks.shape[0] or masks.shape[0] % lanes:
+         raise ValueError("SWA masks must tile the row ids in whole lane blocks")
+@@ -243,6 +257,82 @@ def _publish_packed(
+     )
+     owners = tuple(jax.new_ref(bank) for bank in banks)
+ 
++    import os as _os
++    if _os.environ.get("VLLM_TPU_V5P_SWA_DIRECT_DMA", "0") == "1":
++        def kernel_direct(ids_ref, values_ref, masks_ref, out_refs, old_ref, sem):
++            core = jax.lax.axis_index((mesh.core_axis_name, mesh.subcore_axis_name))
++            old_ref[...] = jnp.zeros((lanes, 128), jnp.int32)
++
++            def store(selected, word, mask):
++                rows = selected[...]
++                if offset:
++                    rows = jnp.where(rows >= 0, rows + offset, rows)
++                msk = mask[...]
++                upd = word[...]
++                base = 0
++                for bank in range(len(banks)):
++                    n_rows = banks[bank].shape[0]
++                    reads, writes = [], []
++                    for i in range(lanes):
++                        r = rows[i]
++                        valid = (r >= base) & (r < base + n_rows)
++                        local = jnp.where(valid, r - base, 0)
++                        partial = valid & (msk[i, 0] != -1)
++                        ref_row = out_refs[bank].at[pl.ds(local, 1), :]
++                        read = pltpu.make_async_copy(ref_row, old_ref.at[pl.ds(i, 1), :], sem.at[i])
++                        write = pltpu.make_async_copy(old_ref.at[pl.ds(i, 1), :], ref_row, None)
++                        reads.append((partial, read))
++                        writes.append((valid, write))
++                        @pl.when(partial)
++                        def _sr(read=read):
++                            read.start()
++                    for partial, read in reads:
++                        @pl.when(partial)
++                        def _wr(read=read):
++                            read.wait()
++                    old_ref[...] = (old_ref[...] & ~msk) | upd
++                    for valid, write in writes:
++                        @pl.when(valid)
++                        def _sw(write=write):
++                            write.start()
++                    for valid, write in writes:
++                        @pl.when(valid)
++                        def _ww(write=write):
++                            write.wait()
++                    base += n_rows
++
++            pltpu.emit_pipeline(
++                store,
++                grid=(ids.size // (lanes * cores),),
++                in_specs=(
++                    pl.BlockSpec((lanes,), lambda b: (b * cores + core,)),
++                    pl.BlockSpec((lanes, 128), lambda b: (b * cores + core, 0)),
++                    pl.BlockSpec((lanes, 128), lambda b: ((b * cores + core) % mask_blocks, 0)),
++                ),
++            )(ids_ref, values_ref, masks_ref)
++
++        cast(
++            Callable[..., Any],
++            pl.kernel(
++                kernel_direct,
++                mesh=mesh,
++                out_type=(),
++                scratch_types=(
++                    pltpu.VMEM((lanes, 128), jnp.int32),
++                    pltpu.SemaphoreType.DMA((lanes,)),
++                ),
++                compiler_params=pltpu.CompilerParams(
++                    use_tc_tiling_on_sc=False,
++                    needs_layout_passes=True,
++                    disable_bounds_checks=True,
++                ),
++                name="publish_swa_word_pool",
++            ),
++        )(ids, words, masks, owners)
++        if isinstance(raw, tuple):
++            return (jax.freeze(owners[0]), jax.freeze(owners[1]))
++        return jax.freeze(owners[0])
++
+     def kernel(ids_ref, values_ref, masks_ref, out_refs, old_ref, sem):
+         core = jax.lax.axis_index((mesh.core_axis_name, mesh.subcore_axis_name))
+ 
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/o_projection.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/o_projection.py
+index 87da91d..a72b261 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/o_projection.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/o_projection.py
+@@ -161,7 +161,7 @@ def gather_cos_sin(
+             out_specs=pl.BlockSpec(memory_space=pltpu.HBM),
+         ),
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+@@ -348,7 +348,7 @@ def _buffered_projection(
+             pltpu.SemaphoreType.DMA,
+             pltpu.SemaphoreType.DMA((depth,)),
+         ),
+-        compiler_params=pltpu.CompilerParams(vmem_limit_bytes=vmem_budget),
++        compiler_params=pltpu.CompilerParams(vmem_limit_bytes=min(vmem_budget, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024))),
+         name=f"{name}_buffered",
+     )(x, w, scale)
+ 
+@@ -471,7 +471,7 @@ def wo_a_projection(
+             (tile_t, tile_r), lambda g, t, r: (t, g * num_r_tiles + r)
+         ),
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/rope.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/rope.py
+index 74f2056..f9bf5af 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/rope.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/rope.py
+@@ -494,7 +494,7 @@ def _rope_call(
+         grid_spec=grid_spec,
+         input_output_aliases=input_output_aliases,
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+@@ -594,7 +594,7 @@ def qnorm_rope(
+         grid_spec=grid_spec,
+         input_output_aliases={1: 0},  # x (after the scalar prefetch) -> out
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=DEFAULT_VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(DEFAULT_VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+             disable_bounds_checks=True,
+         ),
+         name=name,
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/sparsecore_topk.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/sparsecore_topk.py
+index 1b9f570..9c58259 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/sparsecore_topk.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/deepseek_v4/sparsecore_topk.py
+@@ -394,6 +394,9 @@ def _topk_kernel(
+ 
+ def supports_topk_width(k: int) -> bool:
+     """Whether the direct selector supports this output width."""
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_V4_SC_TOPK") == "1":
++        return False
+     return 0 < k <= 4096 and k % LANES == 0
+ 
+ 
+@@ -498,6 +501,51 @@ def _pick_partition(b: int, n: int, k: int) -> int:
+     return p
+ 
+ 
++
++def _vpu_topk_exact(
++    scores: jax.Array,
++    k: int,
++    row_lengths: jax.Array,
++    *,
++    return_scores: bool = False,
++) -> jax.Array | tuple[jax.Array, jax.Array]:
++    """Exact VPU/XLA top-k fallback when SparseCore lane count != LANES (e.g. TPU v5p)."""
++    b, n = scores.shape
++    scores_f32 = (
++        scores
++        if scores.dtype == jnp.float32
++        else jax.lax.bitcast_convert_type(scores, jnp.float32)
++    )
++    col_idx = jnp.arange(n, dtype=jnp.int32)[None, :]
++    valid_col = col_idx < row_lengths[:, None]
++    masked_scores = jnp.where(
++        valid_col,
++        jnp.maximum(scores_f32, jnp.float32(-3.4e38)),
++        jnp.float32(-jnp.inf),
++    )
++    _, top_idxs = jax.lax.top_k(masked_scores, k)
++    valid_pick = (top_idxs < row_lengths[:, None]) & (
++        jnp.arange(k, dtype=jnp.int32)[None, :] < row_lengths[:, None]
++    )
++    sort_key = jnp.where(valid_pick, top_idxs.astype(jnp.int32), jnp.int32(n))
++    if return_scores:
++        raw_bits = (
++            scores
++            if scores.dtype == jnp.int32
++            else jax.lax.bitcast_convert_type(scores, jnp.int32)
++        )
++        picked_bits = jnp.take_along_axis(raw_bits, top_idxs, axis=-1)
++        sorted_idxs, sorted_bits = jax.lax.sort_key_val(
++            sort_key, picked_bits, dimension=-1
++        )
++        is_valid = sorted_idxs < n
++        out_idxs = jnp.where(is_valid, sorted_idxs, jnp.int32(-1))
++        out_bits = jnp.where(is_valid, sorted_bits, jnp.int32(BITS_NEG_INF))
++        return out_idxs, out_bits
++    sorted_idxs = jnp.sort(sort_key, axis=-1)
++    return jnp.where(sorted_idxs < n, sorted_idxs, jnp.int32(-1))
++
++
+ @functools.partial(
+     jax.jit,
+     static_argnames=(
+@@ -548,6 +596,10 @@ def sparsecore_topk(
+     else:
+         row_lengths = row_lengths.astype(jnp.int32)
+ 
++    sc = pltpu.get_tpu_info().sparse_core
++    if sc is None or sc.num_lanes != LANES:
++        return _vpu_topk_exact(scores, k, row_lengths, return_scores=return_scores)
++
+     p = _pick_partition(b, n, k)
+ 
+     # Fast-path: single-stage execution when p == 1
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/host.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/host.py
+index a9405de..2f88b67 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/host.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/host.py
+@@ -190,7 +190,7 @@ def align_up(v, m):
+ 
+ def token_gather_window_rows(tile_m):
+     """Int32 rows in one aligned HBM-to-SMEM token-gather window."""
+-    return TOKEN_GATHER_TILES_PER_WINDOW * tile_m + TOKEN_GATHER_DMA_ALIGNMENT
++    return align_up(TOKEN_GATHER_TILES_PER_WINDOW * tile_m + TOKEN_GATHER_DMA_ALIGNMENT, TOKEN_GATHER_DMA_ALIGNMENT)
+ 
+ 
+ def token_gather_smem_bytes(tile_m):
+@@ -353,7 +353,13 @@ WEIGHT_FORMAT_NAMES = tuple(WEIGHT_FORMS)
+ def weight_form(weight_format):
+     """The record for a format; raises naming the accepted set."""
+     try:
+-        return WEIGHT_FORMS[WeightFormat(weight_format)]
++        wf = WeightFormat(weight_format)
++        if wf == WeightFormat.FP4 and pltpu.get_tpu_info().fp8_ops_per_second <= 0:
++            import os as _os
++            if _os.environ.get("VLLM_TPU_V5P_MOE_W4A8_INT8") == "1":
++                return WeightForm(WeightFormat.FP4, FP4, INT8, 127.0, "per_contraction_block", INT8)
++            return WeightForm(WeightFormat.FP4, FP4, BF16, None, "per_contraction_block", BF16)
++        return WEIGHT_FORMS[wf]
+     except ValueError:
+         raise NotImplementedError(
+             f"the fused EP MoE kernel takes weight formats "
+@@ -1555,8 +1561,8 @@ def vmem_tile_body_arrays(
+     # An eight-bit wire quantizes the down projection into a fresh array
+     # while down_bf16, the bf16 source it reduces over, is still live. A
+     # sixteen-bit wire ships down_bf16 itself and materializes nothing.
+-    if form.wire_dtype is FP8:
+-        arrays.append(("wire_rows", (tile_m, hidden), FP8))
++    if form.wire_dtype in (FP8, INT8):
++        arrays.append(("wire_rows", (tile_m, hidden), form.wire_dtype))
+     if weight_format == WeightFormat.FP4:
+         arrays.append(
+             (
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/kernel.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/kernel.py
+index eb25a04..c5b9eaa 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/kernel.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/kernel.py
+@@ -64,6 +64,41 @@ AXIS = "d"
+ # it keeps the live bf16 intermediate down; the width is a tuned choice.
+ QCHUNK = 512
+ # Output columns the four-bit FFN contracts at a time.
++def _unpack_fp4_e2m1fn_vpu(u32_tile):
++    # Bit-exact E2M1FN unpack via hardware int4 sub-element unpack on TPUs without native f4E2M1FN (e.g. v5p).
++    nib = pltpu.bitcast(u32_tile, jnp.int4).astype(jnp.int32) & jnp.int32(0xF)
++    sign = jnp.left_shift(nib & jnp.int32(8), 28)
++    mag = nib & jnp.int32(7)
++    exp_mant = jnp.where(
++        mag == 0,
++        jnp.int32(0),
++        jnp.where(mag == 1, jnp.int32(0x3F000000), jnp.left_shift(mag + 252, 22)),
++    )
++    return lax.bitcast_convert_type(sign | exp_mant, jnp.float32).astype(jnp.bfloat16)
++
++
++def _unpack_fp4_e2m1fn_vpu_2x_int8(u32_tile):
++    # Bit-exact 2x E2M1FN unpack to int8 in [-12, +12] for TPU v5p native 918 TOP/s INT8 MXU.
++    nib = pltpu.bitcast(u32_tile, jnp.int4).astype(jnp.int32) & jnp.int32(0xF)
++    mag = nib & jnp.int32(7)
++    val2x = jnp.where(
++        mag <= 4,
++        mag,
++        jnp.where(mag == 5, jnp.int32(6), jnp.where(mag == 6, jnp.int32(8), jnp.int32(12))),
++    )
++    signed = jnp.where((nib & jnp.int32(8)) != 0, -val2x, val2x)
++    return signed.astype(jnp.int8)
++
++
++def rowquant_int8(x):
++    amax = _absmax_rows(x)
++    scale = amax.astype(jnp.float32) / 127.0
++    usable = (scale > 0.0) & jnp.isfinite(scale)
++    safe = jnp.where(usable, scale, jnp.float32(1.0))
++    q = jnp.where(usable, jnp.round(jnp.clip(x.astype(jnp.float32) / safe, -127.0, 127.0)), 0.0).astype(jnp.int8)
++    return q, jnp.where(usable, scale, jnp.float32(0.0))
++
++
+ FP4_OUTPUT_CHUNK = 256
+ # How many tile heights the FFN body is emitted at, where it is emitted at
+ # more than one. A tile runs the smallest rung that covers its live rows, so
+@@ -290,6 +325,8 @@ def wire_row_and_scale(
+     down_bf16 = down.astype(jnp.bfloat16)
+     if wire_dtype is FP8:
+         return rowquant_fp8(down_bf16)
++    if wire_dtype == host.INT8:
++        return rowquant_int8(down_bf16)
+     rows = tile_m if tile_m is not None else down_bf16.shape[0]
+     return down_bf16, jnp.ones((rows, 1), jnp.float32)
+ 
+@@ -353,6 +390,18 @@ def _intermediate_rows(
+             amax = chunk_amax if amax is None else jnp.maximum(amax, chunk_amax)
+     if not requantize:
+         return jnp.concatenate(mid_chunks, axis=-1), None
++    if requantize == "int8":
++        mid_scale = amax.astype(jnp.float32) / 127.0
++        usable = (mid_scale > 0.0) & jnp.isfinite(mid_scale)
++        safe = jnp.where(usable, mid_scale, jnp.float32(1.0))
++        mid_q = jnp.concatenate(
++            [
++                jnp.where(usable, jnp.round(jnp.clip(chunk.astype(jnp.float32) / safe, -127.0, 127.0)), 0.0).astype(jnp.int8)
++                for chunk in mid_chunks
++            ],
++            axis=-1,
++        )
++        return mid_q, jnp.where(usable, mid_scale, jnp.float32(0.0))
+     mid_scale, mid_sinv, usable = _row_scale(amax)
+     sinv_bf16 = mid_sinv.astype(jnp.bfloat16)
+     mid_q = jnp.concatenate(
+@@ -455,15 +504,26 @@ def expert_ffn_blockscale(
+                     rhs = rhs_block(b, n_start, n_end, block_rows=active_k)
+                 else:
+                     rhs = rhs_block(b, n_start, n_end)
+-                part = lax.dot_general(
+-                    lhs[:, b * qb : b * qb + active_k],
+-                    rhs,
+-                    DN,
+-                    preferred_element_type=jnp.float32,
+-                )
+-                if down and after_down_dot is not None and b == 0:
+-                    after_down_dot(n_start // FP4_OUTPUT_CHUNK)
+-                part = part * scales[b : (b + 1), n_start:n_end]
++                if lhs.dtype == jnp.int8 and rhs.dtype == jnp.int8:
++                    part = lax.dot_general(
++                        lhs[:, b * qb : b * qb + active_k],
++                        rhs,
++                        DN,
++                        preferred_element_type=jnp.int32,
++                    ).astype(jnp.float32)
++                    if down and after_down_dot is not None and b == 0:
++                        after_down_dot(n_start // FP4_OUTPUT_CHUNK)
++                    part = part * (0.5 * scales[b : (b + 1), n_start:n_end])
++                else:
++                    part = lax.dot_general(
++                        lhs[:, b * qb : b * qb + active_k],
++                        rhs,
++                        DN,
++                        preferred_element_type=jnp.float32,
++                    )
++                    if down and after_down_dot is not None and b == 0:
++                        after_down_dot(n_start // FP4_OUTPUT_CHUNK)
++                    part = part * scales[b : (b + 1), n_start:n_end]
+                 acc = part if acc is None else acc + part
+             assert acc is not None
+             chunks.append(acc)
+@@ -479,6 +539,7 @@ def expert_ffn_blockscale(
+         w1s=None,
+         act_fn=act_fn,
+         w1b=w1b,
++        requantize="int8" if act_q.dtype == jnp.int8 else True,
+         logical_intermediate_size=logical_intermediate_size,
+     )
+     acc2 = contract(mid_q, w2_block, w2s_blocks, n_blocks2, hidden, down=True)
+@@ -1245,14 +1306,17 @@ def _build_fused_ep_moe_kernel(
+                 # N.B. b is the contraction-block index.
+                 if wait_slab is not None and n_start == 0:
+                     wait_slab(w1_copy, b)
+-                block = pltpu.bitcast(
+-                    w1_vm[
+-                        slot,
+-                        pl.ds(b * packed_rows, packed_rows),
+-                        pl.ds(n_start, n_end - n_start),
+-                    ],
+-                    FP4,
+-                ).astype(FP8)
++                raw_w1 = w1_vm[
++                    slot,
++                    pl.ds(b * packed_rows, packed_rows),
++                    pl.ds(n_start, n_end - n_start),
++                ]
++                if form.act_dtype == host.INT8:
++                    block = _unpack_fp4_e2m1fn_vpu_2x_int8(raw_w1)
++                elif form.act_dtype == host.BF16:
++                    block = _unpack_fp4_e2m1fn_vpu(raw_w1)
++                else:
++                    block = pltpu.bitcast(raw_w1, FP4).astype(FP8)
+                 # slab_retired starts the next expert's gate/up DMA into the
+                 # same VMEM slot. That is only safe after the last read of
+                 # the current slab.
+@@ -1270,14 +1334,16 @@ def _build_fused_ep_moe_kernel(
+                     raise ValueError("FP4 block rows must be positive and pack-aligned")
+                 if wait_slab is not None and n_start == 0:
+                     wait_slab(w2_copy, b)
+-                return pltpu.bitcast(
+-                    w2_vm[
+-                        slot,
+-                        pl.ds(b * packed_rows, active_rows // PACK4),
+-                        pl.ds(n_start, n_end - n_start),
+-                    ],
+-                    FP4,
+-                ).astype(FP8)
++                raw_w2 = w2_vm[
++                    slot,
++                    pl.ds(b * packed_rows, active_rows // PACK4),
++                    pl.ds(n_start, n_end - n_start),
++                ]
++                if form.act_dtype == host.INT8:
++                    return _unpack_fp4_e2m1fn_vpu_2x_int8(raw_w2)
++                if form.act_dtype == host.BF16:
++                    return _unpack_fp4_e2m1fn_vpu(raw_w2)
++                return pltpu.bitcast(raw_w2, FP4).astype(FP8)
+ 
+             return w1_block, w2_block
+ 
+@@ -1320,7 +1386,7 @@ def _build_fused_ep_moe_kernel(
+ 
+             if interleave_inputs:
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm.at[
+                         pl.ds(slot * gather_window_rows, gather_window_rows)
+                     ],
+@@ -1331,7 +1397,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 0)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm0,
+                     token_gather_sem0,
+                 ).start(priority=0)
+@@ -1339,7 +1405,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 1)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm1,
+                     token_gather_sem1,
+                 ).start(priority=0)
+@@ -1350,7 +1416,7 @@ def _build_fused_ep_moe_kernel(
+ 
+             if interleave_inputs:
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm.at[
+                         pl.ds(slot * gather_window_rows, gather_window_rows)
+                     ],
+@@ -1361,7 +1427,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 0)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm0,
+                     token_gather_sem0,
+                 ).wait()
+@@ -1369,7 +1435,7 @@ def _build_fused_ep_moe_kernel(
+             @pl.when(slot == 1)
+             def _():
+                 pltpu.make_async_copy(
+-                    token_gather_hbm.at[pl.ds(dma_base, gather_window_rows)],
++                    token_gather_hbm.at[pl.ds(pl.multiple_of(dma_base, host.TOKEN_GATHER_DMA_ALIGNMENT), gather_window_rows)],
+                     token_gather_sm1,
+                     token_gather_sem1,
+                 ).wait()
+@@ -1466,8 +1532,9 @@ def _build_fused_ep_moe_kernel(
+             """Wait one tile's commits on `parity`: data rows, then scales."""
+             assert commit_sems is not None and commit_scl_sems is not None
+             _rows_wait(commit_sems.at[parity], contrib_hbm, live_blocks * ROWBLK)
+-            # One tile committed one mirror sublane, whatever its row count.
+-            _rows_wait(commit_scl_sems.at[parity], cscl_hbm, 1)
++            if form.quantized_activations:
++                # One tile committed one mirror sublane, whatever its row count.
++                _rows_wait(commit_scl_sems.at[parity], cscl_hbm, 1)
+ 
+         def wait_shipped(parity, rows, subs):
+             """Wait until the wire has read `parity`'s staging slot.
+@@ -1484,9 +1551,10 @@ def _build_fused_ep_moe_kernel(
+             def _():
+                 _rows_wait(send_sems.at[parity], contrib_hbm, rows)
+ 
+-            @pl.when(subs > 0)
+-            def _():
+-                _rows_wait(send_scl_sems.at[parity], cscl_hbm, subs)
++            if form.quantized_activations:
++                @pl.when(subs > 0)
++                def _():
++                    _rows_wait(send_scl_sems.at[parity], cscl_hbm, subs)
+ 
+         def prime_expert(e, lhs_slot, wslot, window_started, visit_i):
+             """Prime expert ``e``'s metadata and first activation tile.
+@@ -1621,11 +1689,12 @@ def _build_fused_ep_moe_kernel(
+ 
+                 # The tile's scales are one sublane wherever its rows
+                 # went, so they commit once, outside the per-dest loop.
+-                pltpu.make_async_copy(
+-                    oscl_vm.at[parity],
+-                    cscl_hbm.at[pl.ds(_mirror_base(e) + t, 1)],
+-                    commit_scl_sems.at[parity],
+-                ).start()
++                if form.quantized_activations:
++                    pltpu.make_async_copy(
++                        oscl_vm.at[parity],
++                        cscl_hbm.at[pl.ds(_mirror_base(e) + t, 1)],
++                        commit_scl_sems.at[parity],
++                    ).start()
+ 
+             def ship_tile(parity, t, tile_block_base, live_blocks):
+                 """Ship the tile straight out of `out_vm`, no slab in between.
+@@ -1701,24 +1770,25 @@ def _build_fused_ep_moe_kernel(
+                             send_sems.at[parity],
+                         ).start()
+ 
+-                    @pl.when(_and_nonempty(jnp.logical_not(is_me), overlap))
+-                    def _(dst_sub=dst_sub, parity=parity, d=d):
+-                        pltpu.make_async_remote_copy(
+-                            src_ref=oscl_vm.at[parity],
+-                            dst_ref=rscl_hbm.at[pl.ds(dst_sub, 1)],
+-                            send_sem=send_scl_sems.at[parity],
+-                            recv_sem=recv_scl_sem,
+-                            device_id=(jnp.int32(d),),
+-                            device_id_type=pl.DeviceIdType.MESH,
+-                        ).start()
++                    if form.quantized_activations:
++                        @pl.when(_and_nonempty(jnp.logical_not(is_me), overlap))
++                        def _(dst_sub=dst_sub, parity=parity, d=d):
++                            pltpu.make_async_remote_copy(
++                                src_ref=oscl_vm.at[parity],
++                                dst_ref=rscl_hbm.at[pl.ds(dst_sub, 1)],
++                                send_sem=send_scl_sems.at[parity],
++                                recv_sem=recv_scl_sem,
++                                device_id=(jnp.int32(d),),
++                                device_id_type=pl.DeviceIdType.MESH,
++                            ).start()
+ 
+-                    @pl.when(_and_nonempty(is_me, overlap))
+-                    def _(dst_sub=dst_sub, parity=parity):
+-                        pltpu.make_async_copy(
+-                            oscl_vm.at[parity],
+-                            rscl_hbm.at[pl.ds(dst_sub, 1)],
+-                            send_scl_sems.at[parity],
+-                        ).start()
++                        @pl.when(_and_nonempty(is_me, overlap))
++                        def _(dst_sub=dst_sub, parity=parity):
++                            pltpu.make_async_copy(
++                                oscl_vm.at[parity],
++                                rscl_hbm.at[pl.ds(dst_sub, 1)],
++                                send_scl_sems.at[parity],
++                            ).start()
+ 
+                     rows_out = rows_out + jnp.where(is_me, overlap * ROWBLK, true_here)
+                     subs_out = subs_out + jnp.where(overlap > 0, 1, 0)
+@@ -2211,15 +2281,16 @@ def _build_fused_ep_moe_kernel(
+                     # Scale mirror: the source tiles this run's rows
+                     # fall in, landing at the base the destination's own
+                     # plan gave the run.
+-                    src_sub, dst_sub, n_sub = _run_tiles(e, d, region_blocks)
+-                    pltpu.make_async_remote_copy(
+-                        src_ref=cscl_hbm.at[pl.ds(src_sub, n_sub)],
+-                        dst_ref=rscl_hbm.at[pl.ds(dst_sub, n_sub)],
+-                        send_sem=send_scl_sem,
+-                        recv_sem=recv_scl_sem,
+-                        device_id=(jnp.int32(d),),
+-                        device_id_type=pl.DeviceIdType.MESH,
+-                    ).start()
++                    if form.quantized_activations:
++                        src_sub, dst_sub, n_sub = _run_tiles(e, d, region_blocks)
++                        pltpu.make_async_remote_copy(
++                            src_ref=cscl_hbm.at[pl.ds(src_sub, n_sub)],
++                            dst_ref=rscl_hbm.at[pl.ds(dst_sub, n_sub)],
++                            send_sem=send_scl_sem,
++                            recv_sem=recv_scl_sem,
++                            device_id=(jnp.int32(d),),
++                            device_id_type=pl.DeviceIdType.MESH,
++                        ).start()
+ 
+                 # Safe to defer: recv is read only after the drain.
+                 @pl.when(_and_nonempty(is_me, region_blocks))
+@@ -2231,12 +2302,13 @@ def _build_fused_ep_moe_kernel(
+                         recv_hbm.at[pl.ds(dst_block * ROWBLK, region_blocks * ROWBLK)],
+                         mehop_sem,
+                     ).start()
+-                    src_sub, dst_sub, n_sub = _run_tiles(e, d, region_blocks)
+-                    pltpu.make_async_copy(
+-                        cscl_hbm.at[pl.ds(src_sub, n_sub)],
+-                        rscl_hbm.at[pl.ds(dst_sub, n_sub)],
+-                        mehop_scl_sem,
+-                    ).start()
++                    if form.quantized_activations:
++                        src_sub, dst_sub, n_sub = _run_tiles(e, d, region_blocks)
++                        pltpu.make_async_copy(
++                            cscl_hbm.at[pl.ds(src_sub, n_sub)],
++                            rscl_hbm.at[pl.ds(dst_sub, n_sub)],
++                            mehop_scl_sem,
++                        ).start()
+ 
+         def visit_step(visit_i, carry):
+             """One step of the visit list: compute, then drain and push."""
+@@ -2260,7 +2332,8 @@ def _build_fused_ep_moe_kernel(
+                 # because a peer signals them whatever parity it sent from.
+                 drain_shipped(carry_end)
+                 _rows_wait(recv_sem, recv_hbm, count(host.COUNT_RECV_ROWS))
+-                _rows_wait(recv_scl_sem, rscl_hbm, count(host.COUNT_RECV_MIRROR))
++                if form.quantized_activations:
++                    _rows_wait(recv_scl_sem, rscl_hbm, count(host.COUNT_RECV_MIRROR))
+                 return
+             # The per-tile head waits consume every commit but the last one
+             # per parity; the drains below consume those.
+@@ -2269,15 +2342,17 @@ def _build_fused_ep_moe_kernel(
+             # The mirror moves whole sublanes, one per tile a run spans,
+             # so its counts are their own rows of the count table rather
+             # than a division of the row counts.
+-            _rows_wait(send_scl_sem, cscl_hbm, count(host.COUNT_SEND_MIRROR))
+-            _rows_wait(recv_scl_sem, rscl_hbm, count(host.COUNT_RECV_MIRROR))
++            if form.quantized_activations:
++                _rows_wait(send_scl_sem, cscl_hbm, count(host.COUNT_SEND_MIRROR))
++                _rows_wait(recv_scl_sem, rscl_hbm, count(host.COUNT_RECV_MIRROR))
+             # Deferred own-destination drain: the total sums my own-dest
+             # region lengths, and a skipped pair owes exactly zero rows.
+             self_blocks = commit_len_sm[0, me]
+             for g in range(1, g_local):
+                 self_blocks = self_blocks + commit_len_sm[g, me]
+             _rows_wait(mehop_sem, recv_hbm, self_blocks * ROWBLK)
+-            _rows_wait(mehop_scl_sem, rscl_hbm, count(host.COUNT_SELF_MIRROR))
++            if form.quantized_activations:
++                _rows_wait(mehop_scl_sem, rscl_hbm, count(host.COUNT_SELF_MIRROR))
+ 
+         drain_transport()
+         if interleave_inputs:
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/layer.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/layer.py
+index 6b28c56..ecf5996 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/layer.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/fused_moe_v2/layer.py
+@@ -65,6 +65,7 @@ from vllm_torchtpu.models.deepseek_v41.experimental.kernels.fused_moe_v2.kernel
+     build_fused_ep_moe_kernel,
+     combine_step_tokens,
+     rowquant_fp8,
++    rowquant_int8,
+ )
+ from vllm_torchtpu.models.deepseek_v41.experimental.kernels.fused_moe_v2.plan_kernel import (
+     PlanShape,
+@@ -213,10 +214,13 @@ def _combine_arrivals(
+     # and a sublane index clamped on its own would pair the last sublane with
+     # the wrong lane. Neither position is ever negative.
+     rows = jnp.minimum(pos, recv_rows - 1)
+-    shift = pow2_shift(tile_m, "the mirror's lane count")
+-    scl = jnp.minimum(mirror_pos, mirror_sublanes * tile_m - 1)
+-    row_scales = _lookup_row_scales(arrival_scales, scl, shift)
+-    coef = row_scales * topk_weights.astype(jnp.float32)
++    if arrivals.dtype == jnp.bfloat16:
++        coef = topk_weights.astype(jnp.float32)
++    else:
++        shift = pow2_shift(tile_m, "the mirror's lane count")
++        scl = jnp.minimum(mirror_pos, mirror_sublanes * tile_m - 1)
++        row_scales = _lookup_row_scales(arrival_scales, scl, shift)
++        coef = row_scales * topk_weights.astype(jnp.float32)
+     if combine_step_tokens(t_local):
+         combine = build_combine_kernel(
+             t_local=t_local,
+@@ -772,7 +776,10 @@ def fused_ep_moe_v2(
+             x_l = lax.optimization_barrier(x_l)
+         rows_bf16 = x_l.astype(jnp.bfloat16)
+         if form.quantized_activations:
+-            q_l, row_scale_l = rowquant_fp8(rows_bf16)
++            if form.act_dtype == jnp.int8:
++                q_l, row_scale_l = rowquant_int8(rows_bf16)
++            else:
++                q_l, row_scale_l = rowquant_fp8(rows_bf16)
+         else:
+             # The rows go on the wire as they arrived. There is no scale to
+             # carry, so nothing downstream builds or ships one.
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/block_topk.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/block_topk.py
+index 010441f..42e2724 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/block_topk.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/block_topk.py
+@@ -88,6 +88,9 @@ def _plan(rows, width, block_width, k, blocks, block_size):
+ 
+ def is_supported(rows: int, width: int, k: int, block_size: int) -> bool:
+     """Lane-aligned shapes whose block maxima fit SparseCore VMEM."""
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_BLOCK_TOPK", "0") == "1":
++        return False
+     if jax.default_backend() != "tpu":
+         return False
+     info = pltpu.get_tpu_info()
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/dense_logits.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/dense_logits.py
+index 038d1e2..57e5a63 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/dense_logits.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/dense_logits.py
+@@ -537,7 +537,7 @@ def fp8_paged_mqa_logits(
+         ),
+         compiler_params=pltpu.CompilerParams(
+             dimension_semantics=("parallel",),
+-            vmem_limit_bytes=info.vmem_capacity_bytes,
++            vmem_limit_bytes=max(32 * 1024 * 1024, info.vmem_capacity_bytes - 4 * 1024 * 1024),
+             disable_bounds_checks=True,
+         ),
+         name="fp8_paged_mqa_logits_dense",
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/sparse_logits.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/sparse_logits.py
+index 6e9382a..1b4fa5b 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/sparse_logits.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/fp8/sparse_logits.py
+@@ -417,7 +417,7 @@ def fp8_gathered_mqa_logits(
+         ),
+         compiler_params=pltpu.CompilerParams(
+             dimension_semantics=("parallel",),
+-            vmem_limit_bytes=info.vmem_capacity_bytes,
++            vmem_limit_bytes=max(32 * 1024 * 1024, info.vmem_capacity_bytes - 4 * 1024 * 1024),
+             disable_bounds_checks=True,
+         ),
+         name="fp8_gathered_mqa_logits",
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/streaming_topk.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/streaming_topk.py
+index d5a3f8a..3b4230e 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/streaming_topk.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/index_selection/streaming_topk.py
+@@ -115,6 +115,9 @@ def is_supported(
+     logical_block_count: int = 0,
+ ) -> bool:
+     """Check lane alignment and the minimum per-subcore scratch footprint."""
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_STREAMING_TOPK", "0") == "1":
++        return False
+     if jax.default_backend() != "tpu" or not 0 < k <= width:
+         return False
+     info = pltpu.get_tpu_info()
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/markov_sampling.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/markov_sampling.py
+index 4b4dfb9..fb42ff9 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/markov_sampling.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/markov_sampling.py
+@@ -113,6 +113,25 @@ def _pipelined_kernel(x, w, base, vo, io, *, group, vocab_size):
+     io[0, :, :] = winner
+ 
+ 
++# _TPU_V5P_MARKOV_FALLBACK
++def _sample_slot_v5p(x: jax.Array, w: jax.Array, base: jax.Array, *, slot: int) -> jax.Array:
++    m = x.shape[0]
++    vocab_size = w.shape[0]
++    base_slice = base[slot * m : (slot + 1) * m].astype(jnp.float32)
++    scores = (
++        jax.lax.dot_general(
++            x, w, (((1,), (1,)), ((), ())), preferred_element_type=jnp.float32
++        )
++        + base_slice
++    ).astype(jnp.bfloat16).astype(jnp.float32)
++    # Match _pipelined_kernel NaNs-first and lowest-index tie behavior
++    anynan = jnp.any(jnp.isnan(scores), axis=1)
++    vmax = jnp.max(jnp.where(jnp.isnan(scores), -jnp.inf, scores), axis=1, keepdims=True)
++    eligible = jnp.where(anynan[:, None], jnp.isnan(scores), scores == vmax)
++    cols = jnp.arange(vocab_size, dtype=jnp.int32)[None, :]
++    return jnp.min(jnp.where(eligible, cols, jnp.iinfo(jnp.int32).max), axis=1).astype(jnp.int64)
++
++
+ def sample_slot(
+     x: jax.Array,
+     w: jax.Array,
+@@ -120,6 +139,8 @@ def sample_slot(
+     *,
+     slot: int,
+ ) -> jax.Array:
++    if pltpu.get_tpu_info().num_accumulators == 0:
++        return _sample_slot_v5p(x, w, base, slot=slot)
+     assert x.shape == (48, 256) and w.shape == (129280, 256)
+     assert base.shape == (240, 129280) and 0 <= slot < 5
+     assert x.dtype == w.dtype == base.dtype == jnp.bfloat16
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/output_projection.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/output_projection.py
+index c977137..950ad3a 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/output_projection.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/output_projection.py
+@@ -519,7 +519,7 @@ def _call(x, wa, sa, wb, sb, out, *, tokens: int, count: int, start: int | None)
+         input_output_aliases={} if out is None else {5: 0},
+         compiler_params=pltpu.CompilerParams(
+             dimension_semantics=("arbitrary",),
+-            vmem_limit_bytes=VMEM_LIMIT_BYTES,
++            vmem_limit_bytes=min(VMEM_LIMIT_BYTES, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)),
+         ),
+         name="fused_output_projection",
+     )(*inputs)
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/buffered.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/buffered.py
+index 34958c4..8489f4a 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/buffered.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/buffered.py
+@@ -151,6 +151,6 @@ def buffered_matmul(x: jax.Array, w: jax.Array, scale: jax.Array) -> jax.Array:
+             pltpu.SemaphoreType.DMA,
+             pltpu.SemaphoreType.DMA((2,)),
+         ),
+-        compiler_params=pltpu.CompilerParams(vmem_limit_bytes=vmem_budget),
++        compiler_params=pltpu.CompilerParams(vmem_limit_bytes=min(vmem_budget, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024))),
+         name="buffered_per_channel_matmul",
+     )(x, w, scale)
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/projection_rope.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/projection_rope.py
+index 8f9c896..55acfe2 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/projection_rope.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/quantized_matmul/projection_rope.py
+@@ -249,7 +249,7 @@ def chain(
+             ),
+         ),
+         compiler_params=pltpu.CompilerParams(
+-            vmem_limit_bytes=_VMEM_BUDGET, disable_bounds_checks=True
++            vmem_limit_bytes=min(_VMEM_BUDGET, max(32 * 1024 * 1024, pltpu.get_tpu_info().vmem_capacity_bytes - 4 * 1024 * 1024)), disable_bounds_checks=True
+         ),
+         name="fused_quant_projection_rope_output48_all",
+     )(pos, x, w, scale, cache)
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/shared_record_attention.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/shared_record_attention.py
+index ed1131e..dfec113 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/shared_record_attention.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/kernels/shared_record_attention.py
+@@ -118,6 +118,29 @@ def shared_record_attention(
+     if masked:
+         assert token_valid.shape == (requests * 5,)
+         assert token_valid.dtype == jnp.int32
++    # _TPU_V5P_SRA_FALLBACK
++    if pltpu.get_tpu_info().num_accumulators == 0:
++        # pieces: [4, R, 320, 128] -> q: [R, 320, 512]
++        # gathered: [4, R, 192, 128] -> kv: [R, 256, 512] (zero-padded 64 rows)
++        q_full = jnp.transpose(pieces, (1, 2, 0, 3)).reshape(requests, 320, 512)
++        kv_192 = jnp.transpose(gathered, (1, 2, 0, 3)).reshape(requests, 192, 512)
++        kv_full = jnp.pad(kv_192, ((0, 0), (0, 64), (0, 0)))
++        z = jax.lax.dot_general(
++            q_full, kv_full, (((2,), (2,)), ((0,), (0,))), preferred_element_type=jnp.float32
++        ) * jnp.float32(512**-0.5)
++        s = jnp.where(records != 0, z, -jnp.inf)
++        maximum = jnp.maximum(jnp.max(s, axis=2, keepdims=True), jnp.float32(-1e30))
++        prob = jnp.exp(s - maximum)
++        denom = jnp.sum(prob, axis=2, keepdims=True) + jnp.exp(sink[None, :, :] - maximum)
++        out = jax.lax.dot_general(
++            prob.astype(jnp.bfloat16), kv_full, (((2,), (1,)), ((0,), (0,))), preferred_element_type=jnp.float32
++        ) / denom
++        out_bf16 = out.astype(jnp.bfloat16)
++        if masked:
++            # token_valid: [R * 5] -> [R, 5, 1, 1] broadcast over 64 heads
++            tv = (token_valid.reshape(requests, 5) != 0)[:, :, None, None]
++            out_bf16 = jnp.where(tv, out_bf16.reshape(requests, 5, 64, 512), jnp.bfloat16(0.0)).reshape(requests, 320, 512)
++        return out_bf16
+ 
+     def spec(shape, fn):
+         return pl.BlockSpec(
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention.py
+index e3fe9d0..dc0e399 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention.py
+@@ -628,6 +628,10 @@ class DeepseekV41Attention(NativeCacheView, upstream.DeepseekV4Attention):
+             and self.n_local_heads == 64
+         )
+         self.swa_cache_layer._tpu_swa_words = self._csa2
++        for _fused_name in ("wo_a", "wo_b", "fused_wqa_wkv", "wq_b"):
++            _fused_sub = getattr(self, _fused_name, None)
++            if _fused_sub is not None:
++                setattr(_fused_sub, "_keep_fp8_for_fused_attn", True)
+         if self.compress_ratio:
+             logger.info_once(
+                 "DeepSeek-V4.1 attention backend: %s",
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention_kernels.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention_kernels.py
+index 7009f3d..b131e8b 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention_kernels.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/attention_kernels.py
+@@ -452,6 +452,7 @@ def paged_attention_jax(
+             return out
+         return jnp.where((row_valid != 0)[:, None, None], out, jnp.zeros((), out.dtype))
+ 
++    from jax.experimental.pallas import tpu as _pltpu
+     if (
+         q.shape == (240, 64, 512)
+         and q.dtype == jnp.bfloat16
+@@ -459,6 +460,7 @@ def paged_attention_jax(
+         and main_records.shape[1] == 0
+         and isinstance(swa_pool, tuple)
+         and scale == 512**-0.5
++        and _pltpu.get_tpu_info().num_accumulators > 0
+     ):
+         shared = jnp.all(swa_records.reshape(48, 5, 192) == swa_records[::5, None, :])
+         return jax.lax.cond(
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/cache.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/cache.py
+index 85944b0..ba3a8af 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/cache.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/cache.py
+@@ -1058,6 +1058,9 @@ def _pack_bf16_words(values: jax.Array) -> jax.Array:
+ 
+ def _sparse_core_rows() -> bool:
+     """Whole-row TPU writes run on SparseCore when the chip has one."""
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_CACHE_WRITE_SC") == "1":
++        return False
+     from jax.experimental.pallas import tpu as pltpu
+ 
+     # Check the device, not only the backend name: host-traced TPU branches
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_fp8.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_fp8.py
+index 0afefb7..e7ef547 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_fp8.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_fp8.py
+@@ -100,6 +100,9 @@ def paged_fp8_indexer(
+     (the last may undercount trailing padding rows). None derives them from
+     ``requests``, which costs a rows x requests comparison.
+     """
++    import os as _os
++    if _os.environ.get("VLLM_TPU_DISABLE_CANDIDATES_SC", "0") == "1":
++        sparse_logits = False
+     if (
+         sparse_logits
+         and stage_cache is not None
+@@ -441,6 +444,131 @@ def _score_and_select_candidates(
+     )
+ 
+ 
++def _fp8_paged_mqa_logits_v5p(
++    q: jax.Array,
++    banks: tuple[jax.Array, ...],
++    weights: jax.Array,
++    lengths: jax.Array,
++    page_table: jax.Array,
++    safe_requests: jax.Array,
++    layout: PackedFP8Layout,
++    max_model_len: int,
++) -> jax.Array:
++    """Exact pure-XLA/MXU packed-FP8 MQA logits scorer for TPU v5p (generation < 7).
++
++    Avoids TPU v7 Pallas multi-tile DMA issues when max_model_len > key_tile
++    (e.g. 131072 across Layers 20-39) while keeping bounded HBM working set
++    via dynamic chunked scoring up to max(lengths).
++    """
++    tokens, heads, dim = q.shape
++    ps = layout.page_size
++    prows = layout.page_rows
++    k_chunk = max(1024, ps)
++    p_tile = k_chunk // ps
++    num_chunks = (max_model_len + k_chunk - 1) // k_chunk
++    padded_width = num_chunks * k_chunk
++    total_pages = padded_width // ps
++
++    pt = page_table[:, :total_pages]
++    if pt.shape[1] < total_pages:
++        pt = jnp.pad(
++            pt, ((0, 0), (0, total_pages - pt.shape[1])), constant_values=-1
++        )
++
++    q_bf16 = q.astype(jnp.bfloat16)
++    w_f32 = weights.astype(jnp.float32)
++    first_rows = banks[0].shape[0]
++    row_offs = jnp.arange(prows, dtype=jnp.int32)
++
++    def gather_pages(pids: jax.Array):
++        valid = (pids >= 0) & (pids < layout.pages)
++        safe_pid = jnp.where(valid, pids, 0)
++        gbase = layout.page_offset + safe_pid * layout.page_stride
++        if len(banks) == 1:
++            rows = gbase[..., None] + row_offs
++            raw = banks[0][rows]
++        else:
++            is_b1 = gbase >= first_rows
++            lbase = jnp.where(is_b1, gbase - first_rows, gbase)
++            rows0 = jnp.where(is_b1[..., None], 0, lbase[..., None] + row_offs)
++            raw0 = banks[0][rows0]
++
++            def read_b1(_):
++                rows1 = jnp.where(is_b1[..., None], lbase[..., None] + row_offs, 0)
++                return jnp.where(is_b1[..., None, None], banks[1][rows1], raw0)
++
++            raw = jax.lax.cond(jnp.any(is_b1), read_b1, lambda _: raw0, None)
++        raw = raw.reshape(*pids.shape, PAGE_ROWS, ps)
++        k_words = jnp.swapaxes(raw[..., :32, :], -2, -1)
++        k_fp8 = jax.lax.bitcast_convert_type(k_words, jnp.float8_e4m3fn).reshape(
++            *pids.shape[:-1], k_chunk, dim
++        )
++        k_scales = jax.lax.bitcast_convert_type(raw[..., 32, :], jnp.float32).reshape(
++            *pids.shape[:-1], k_chunk
++        )
++        valid_tok = jnp.repeat(valid, ps, axis=-1)
++        return k_fp8.astype(jnp.bfloat16), k_scales, valid_tok
++
++    max_len = jnp.max(jnp.clip(lengths, 0, max_model_len))
++    active_chunks = (max_len + k_chunk - 1) // k_chunk
++    live = lengths > 0
++    first_live = jnp.argmax(live)
++    r0 = safe_requests[first_live]
++    single_req = jnp.all(jnp.where(live, safe_requests == r0, True))
++    q_flat = q_bf16.reshape(tokens * heads, dim)
++    col_offs = jnp.arange(k_chunk, dtype=jnp.int32)
++
++    def run_single(_):
++        req_pt = pt[r0]
++        init = jnp.full((tokens, padded_width), -jnp.inf, jnp.float32)
++
++        def body(c, scores_buf):
++            pids = jax.lax.dynamic_slice_in_dim(req_pt, c * p_tile, p_tile, axis=0)
++            k_bf16, k_scales, valid_tok = gather_pages(pids)
++            logits = jax.lax.dot_general(
++                q_flat,
++                k_bf16,
++                (((1,), (1,)), ((), ())),
++                preferred_element_type=jnp.float32,
++            ).reshape(tokens, heads, k_chunk)
++            logits = jnp.maximum(
++                logits.astype(jnp.bfloat16), jnp.bfloat16(0)
++            ).astype(jnp.float32)
++            vals = jnp.einsum("thk,th->tk", logits, w_f32) * k_scales[None, :]
++            cols = c * k_chunk + col_offs
++            mask = valid_tok[None, :] & (cols[None, :] < lengths[:, None])
++            vals = jnp.where(mask, vals, -jnp.inf)
++            return jax.lax.dynamic_update_slice(scores_buf, vals, (0, c * k_chunk))
++
++        return jax.lax.fori_loop(0, active_chunks, body, init)[:, :max_model_len]
++
++    def run_multi(_):
++        req_pt = pt[safe_requests]
++        init = jnp.full((tokens, padded_width), -jnp.inf, jnp.float32)
++
++        def body(c, scores_buf):
++            pids = jax.lax.dynamic_slice_in_dim(req_pt, c * p_tile, p_tile, axis=1)
++            k_bf16, k_scales, valid_tok = gather_pages(pids)
++            logits = jax.lax.dot_general(
++                q_bf16,
++                k_bf16,
++                (((2,), (2,)), ((0,), (0,))),
++                preferred_element_type=jnp.float32,
++            )
++            logits = jnp.maximum(
++                logits.astype(jnp.bfloat16), jnp.bfloat16(0)
++            ).astype(jnp.float32)
++            vals = jnp.einsum("thk,th->tk", logits, w_f32) * k_scales
++            cols = c * k_chunk + col_offs
++            mask = valid_tok & (cols[None, :] < lengths[:, None])
++            vals = jnp.where(mask, vals, -jnp.inf)
++            return jax.lax.dynamic_update_slice(scores_buf, vals, (0, c * k_chunk))
++
++        return jax.lax.fori_loop(0, active_chunks, body, init)[:, :max_model_len]
++
++    return jax.lax.cond(single_req, run_single, run_multi, None)
++
++
+ def _select_fp8_indexer_jax(
+     q: jax.Array,
+     banks: tuple[jax.Array, ...],
+@@ -461,6 +589,9 @@ def _select_fp8_indexer_jax(
+     *,
+     prefill_chunk_rows: int | None = None,
+ ) -> tuple[jax.Array, jax.Array]:
++    import os as _os
++    from jax.experimental.pallas import tpu as _pltpu
++
+     layout = PackedFP8Layout(*layout_args)
+     tokens, width = q.shape[0], score_width
+     if tokens == 0:
+@@ -471,6 +602,66 @@ def _select_fp8_indexer_jax(
+         )
+     if candidate_write and sparse_logits:
+         raise ValueError("Candidate sources must not use sparse logits")
++    if (
++        not sparse_logits
++        and jax.default_backend() == "tpu"
++        and _pltpu.get_tpu_info().generation < 7
++        and _os.environ.get("VLLM_TPU_V5P_PURE_INDEXER_LOGITS", "1") == "1"
++    ):
++        valid_requests = (requests >= 0) & (requests < page_table.shape[0])
++        safe_requests = jnp.where(
++            requests >= 0,
++            jnp.minimum(requests, page_table.shape[0] - 1),
++            page_table.shape[0] - 1,
++        )
++        safe_lengths = jnp.where(
++            valid_requests, jnp.clip(lengths.reshape(tokens), 0, width), 0
++        ).astype(jnp.int32)
++        cands_i32 = candidates.astype(jnp.int32)
++        effective_bm = jnp.minimum(
++            jnp.maximum(batch_max.max(), safe_lengths.max()), width
++        )
++
++        def _short():
++            k = min(topk, width)
++            ids = jnp.arange(k, dtype=jnp.int32)[None, :]
++            sel = jnp.where(ids < safe_lengths[:, None], ids, jnp.int32(-1))
++            if candidate_write and cands_i32.shape[1] > 0:
++                blocks = (width + block_size - 1) // block_size
++                blen = (safe_lengths + block_size - 1) // block_size
++                bids = jnp.arange(cands_i32.shape[1], dtype=jnp.int32)[None, :]
++                pub = jnp.where(
++                    (bids < blen[:, None]) & (bids < blocks), bids, jnp.int32(-1)
++                )
++            else:
++                pub = cands_i32
++            return sel, pub
++
++        def _long():
++            scores = _fp8_paged_mqa_logits_v5p(
++                q,
++                banks,
++                weights,
++                safe_lengths,
++                page_table,
++                safe_requests,
++                layout,
++                width,
++            )
++            sel, pub = indexer_select.select_indices_jax(
++                scores,
++                safe_lengths,
++                cands_i32,
++                topk,
++                block_size,
++                candidate_write,
++                False,
++                unordered,
++                batch_max,
++            )
++            return sel.astype(jnp.int32), pub.astype(jnp.int32)
++
++        return jax.lax.cond(effective_bm <= topk, _short, _long)
+     if (
+         sparse_logits
+         and block_size in (8, 16, 32, 64, 128)
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_select.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_select.py
+index 4a84c52..5d40a35 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_select.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/indexer_select.py
+@@ -105,6 +105,33 @@ def _sparsecore_top_k(
+     )
+ 
+     if not supports_topk_width(k):
++        import os as _os
++        if _os.environ.get("VLLM_TPU_V5P_BUCKETED_TOPK") == "1":
++            width = scores.shape[1]
++            buckets = []
++            b = max(k, 1024)
++            while b < width:
++                buckets.append(b)
++                b *= 2
++            buckets.append(width)
++
++            def _pick_bucket(cols, s):
++                sub = s[:, :cols]
++                m = jnp.where(jnp.arange(cols) < lengths[:, None], sub, -jnp.inf)
++                if s.shape[0] >= 16 and cols >= 4096:
++                    i = _threshold_top_k(m, k)
++                    v = jnp.take_along_axis(m, i, axis=1)
++                    return jnp.where(v > -jnp.inf, i, -1)
++                v, i = jax.lax.top_k(m, k)
++                return jnp.where(v > -jnp.inf, i, -1)
++
++            if len(buckets) == 1:
++                return _pick_bucket(width, scores)
++            bound = jnp.clip(lengths.max(), 0, width)
++            branch = jnp.searchsorted(jnp.asarray(buckets[:-1]), bound, side="left")
++            return jax.lax.switch(
++                branch, [functools.partial(_pick_bucket, b) for b in buckets], scores
++            )
+         masked = jnp.where(
+             jnp.arange(scores.shape[1]) < lengths[:, None], scores, -jnp.inf
+         )
+diff --git a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/model.py b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/model.py
+index 4812d65..de47a6d 100644
+--- a/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/model.py
++++ b/src/vllm_torchtpu/models/deepseek_v41/experimental/v2/model.py
+@@ -1596,11 +1596,14 @@ class DeepseekV41Model(upstream.DeepseekV4Model):
+                 self._ced_window,
+             )
+         else:
+-            self.full_stage = DeepseekV41FullStage(
+-                owner=self,
+-                vllm_config=vllm_config,
+-                prefix=f"{prefix}.full_stage",
+-            )
++            with set_model_tag("v41_full"):
++                self.full_stage = DeepseekV41FullStage(
++                    owner=self,
++                    vllm_config=vllm_config,
++                    prefix=f"{prefix}.full_stage",
++                    compile_tag="v41_full",
++                )
++            self.full_stage._compile_prefix = "v41_full"
+ 
+ 
+ class DeepseekV41ForCausalLM(
+@@ -1611,7 +1614,48 @@ class DeepseekV41ForCausalLM(
+     model_cls = DeepseekV41Model
+ 
+     def load_weights(self, weights):
+-        loaded = super().load_weights(weights)
++        def _tag_engram_pread(weight_iter):
++            import json as _json, os as _os, struct as _struct
++            model_dir = None
++            try:
++                cfg = getattr(self, "vllm_config", None) or getattr(getattr(self, "model", None), "vllm_config", None)
++                if cfg is None:
++                    from vllm.config import get_current_vllm_config_or_none
++                    cfg = get_current_vllm_config_or_none()
++                if cfg is not None:
++                    model_dir = cfg.model_config.model
++            except Exception:
++                model_dir = None
++            weight_map = None
++            hdr_cache = {}
++            if model_dir and _os.path.isdir(model_dir):
++                idx_path = _os.path.join(model_dir, "model.safetensors.index.json")
++                if _os.path.isfile(idx_path):
++                    try:
++                        weight_map = _json.load(open(idx_path)).get("weight_map")
++                    except Exception:
++                        weight_map = None
++            for name, tensor in weight_iter:
++                if (
++                    weight_map is not None
++                    and (name.endswith(".engram.embed.weight") or name.endswith(".engram.embed.scale"))
++                    and name in weight_map
++                ):
++                    st_file = _os.path.join(model_dir, weight_map[name])
++                    if st_file not in hdr_cache:
++                        with open(st_file, "rb") as _f:
++                            _hlen = _struct.unpack("<Q", _f.read(8))[0]
++                            _hdr = _json.loads(_f.read(_hlen))
++                        hdr_cache[st_file] = (8 + _hlen, _hdr)
++                    _base, _hdr = hdr_cache[st_file]
++                    if name in _hdr:
++                        try:
++                            tensor._st_pread_info = (st_file, _base + _hdr[name]["data_offsets"][0], name)
++                        except Exception:
++                            pass
++                yield name, tensor
++
++        loaded = super().load_weights(_tag_engram_pread(weights))
+         # TPU_DEEPSEEK_V41_ENGRAM_HBM: place the host Engram head shards in HBM
+         # before the KV cache is sized from what remains.
+         for engram in self.model._hbm_engrams():
+@@ -1696,8 +1740,48 @@ class DeepseekV41VLForCausalLM(
+         prefix = "language_model."
+         rest = []
+ 
++        def _tag_raw_engram_pread(raw_iter):
++            import json as _json, os as _os, struct as _struct
++            model_dir = None
++            try:
++                from vllm.config import get_current_vllm_config_or_none
++                cfg = getattr(self, "vllm_config", None) or get_current_vllm_config_or_none()
++                if cfg is not None:
++                    model_dir = cfg.model_config.model
++            except Exception:
++                model_dir = None
++            weight_map = None
++            hdr_cache = {}
++            if model_dir and _os.path.isdir(model_dir):
++                idx_path = _os.path.join(model_dir, "model.safetensors.index.json")
++                if _os.path.isfile(idx_path):
++                    try:
++                        weight_map = _json.load(open(idx_path)).get("weight_map")
++                    except Exception:
++                        weight_map = None
++            for rname, rtensor in raw_iter:
++                if (
++                    weight_map is not None
++                    and (rname.endswith(".engram.embed.weight") or rname.endswith(".engram.embed.scale"))
++                    and rname in weight_map
++                ):
++                    st_file = _os.path.join(model_dir, weight_map[rname])
++                    if st_file not in hdr_cache:
++                        with open(st_file, "rb") as _f:
++                            _hlen = _struct.unpack("<Q", _f.read(8))[0]
++                            _hdr = _json.loads(_f.read(_hlen))
++                        hdr_cache[st_file] = (8 + _hlen, _hdr)
++                    _base, _hdr = hdr_cache[st_file]
++                    if rname in _hdr:
++                        try:
++                            rtensor._st_pread_info = (st_file, _base + _hdr[rname]["data_offsets"][0], rname)
++                            logger.info("Tagged V4.1 Engram pread: %s -> %s", rname, _os.path.basename(st_file))
++                        except Exception:
++                            pass
++                yield rname, rtensor
++
+         def language_weights():
+-            for name, tensor in self.hf_to_vllm_mapper.apply(weights):
++            for name, tensor in self.hf_to_vllm_mapper.apply(_tag_raw_engram_pread(weights)):
+                 if name.startswith(prefix):
+                     yield name.removeprefix(prefix), tensor
+                 else:
+diff --git a/src/vllm_torchtpu/runner/tpu_runner.py b/src/vllm_torchtpu/runner/tpu_runner.py
+index fe195d2..4c80df9 100644
+--- a/src/vllm_torchtpu/runner/tpu_runner.py
++++ b/src/vllm_torchtpu/runner/tpu_runner.py
+@@ -7858,7 +7858,11 @@ class TPUModelRunner(GPUModelRunner):
+             input_ids = stage_h2d_upload(
+                 self, torch.zeros((num_tokens), dtype=torch.int32)
+             )
+-            actual_num_reqs = min(num_tokens, num_reqs)
++            import os as _os
++            if dp_lockstep and _os.environ.get("VLLM_TPU_V5P_FAST_DP_DUMMY") == "1":
++                actual_num_reqs = 1
++            else:
++                actual_num_reqs = min(num_tokens, num_reqs)
+         inputs_embeds = None
+         if self.uses_mrope:
+             position_ids = stage_h2d_upload(
+@@ -7880,7 +7884,12 @@ class TPUModelRunner(GPUModelRunner):
+                 dtype=torch.int32,
+             ),
+         )
+-        seq_lens_cpu = torch.ones((num_reqs,), dtype=torch.int32)
++        import os as _os
++        if dp_lockstep and not profiling and _os.environ.get("VLLM_TPU_V5P_FAST_DP_DUMMY") == "1":
++            seq_lens_cpu = torch.zeros((num_reqs,), dtype=torch.int32)
++            seq_lens_cpu[0] = 1
++        else:
++            seq_lens_cpu = torch.ones((num_reqs,), dtype=torch.int32)
+         if profile_prefix is not None:
+             for i, q in enumerate(profile_query_lens):
+                 seq_lens_cpu[i] = q

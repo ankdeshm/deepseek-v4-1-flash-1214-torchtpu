@@ -1,0 +1,73 @@
+{
+  "label": "vllm_v5p16_prefix_cache_swa_prefix_sweep:pc_isl32k_p25k6_hr100_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 26214,
+  "prefix_ratio": 0.8,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 252.348,
+  "req_per_s": 0.254,
+  "input_tok_s": 8311.99,
+  "output_tok_s": 64.93,
+  "total_tok_s": 8376.92,
+  "output_tok_s_per_chip": 4.06,
+  "output_tok_s_per_user": 2.83,
+  "ttft_ms": {
+    "p50": 27539.79,
+    "p90": 69008.67,
+    "p99": 80609.23,
+    "mean": 34999.82,
+    "min": 9892.93,
+    "max": 83025.23
+  },
+  "tpot_ms": {
+    "p50": 353.42,
+    "p90": 444.7,
+    "p99": 497.18,
+    "mean": 345.69
+  },
+  "itl_ms": {
+    "p50": 101.98,
+    "p90": 985.28,
+    "p99": 1008.2,
+    "mean": 345.68
+  },
+  "e2e_ms": {
+    "p50": 122884.87,
+    "p90": 156814.95,
+    "p99": 166283.21,
+    "mean": 123149.56
+  },
+  "server_prefix_cache_hit_rate": 0.7096,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 2097513.0,
+    "vllm:prefix_cache_hits_total": 1488384.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097513.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " rotary memory pipeline tensor batch rotary overlap context sharding rotary memory position variance rotary stream batch rotary attention prefix rotary tensor pipeline rotary memory rotary rotary rota",
+    " stream tensor pipeline memory tensor pipeline fabric stream variance kernel register attention sharding state tensor register bandwidth rotary memory pipeline context window tensor position matrix se"
+  ],
+  "errors": []
+}

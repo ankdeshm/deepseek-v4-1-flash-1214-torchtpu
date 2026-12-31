@@ -1,0 +1,61 @@
+{
+  "label": "sglang_v5p16_int8_dense_moe_short:isl1k_osl960_c64",
+  "engine": "sglang-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1024,
+  "input_tokens_actual_mean": 1028.7,
+  "output_tokens_target": 960,
+  "output_tokens_actual_mean": 960,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 192,
+  "completed_requests": 192,
+  "failed_requests": 0,
+  "wall_time_s": 149.166,
+  "req_per_s": 1.287,
+  "input_tok_s": 1324.06,
+  "output_tok_s": 1235.67,
+  "total_tok_s": 2559.73,
+  "output_tok_s_per_chip": 77.23,
+  "output_tok_s_per_user": 20.87,
+  "ttft_ms": {
+    "p50": 3575.63,
+    "p90": 5324.58,
+    "p99": 6176.82,
+    "mean": 3868.2,
+    "min": 1706.42,
+    "max": 6179.5
+  },
+  "tpot_ms": {
+    "p50": 47.92,
+    "p90": 49.49,
+    "p99": 49.77,
+    "mean": 47.8
+  },
+  "itl_ms": {
+    "p50": 46.09,
+    "p90": 47.32,
+    "p99": 48.78,
+    "mean": 47.8
+  },
+  "e2e_ms": {
+    "p50": 49468.47,
+    "p90": 50500.24,
+    "p99": 50546.23,
+    "mean": 49711.39
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {},
+  "sample_outputs": [
+    " stream batch routing quantize memory matrix latency quantize attention batch stream routing tensor attention memory stream pipeline tensor routing batch latency attention tensor pipeline tensor routi",
+    " pipeline packet pipeline latency pipeline pipeline batch packet latency memory pipeline barrier pipeline latency memory pipeline barrier pipeline latency memory pipeline barrier pipeline latency memo"
+  ],
+  "errors": []
+}

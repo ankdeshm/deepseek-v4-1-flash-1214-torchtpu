@@ -1,0 +1,61 @@
+{
+  "label": "sglang_v5p16_int8_dense_moe_prefix:pc_isl1536_p1280_hr100_c64",
+  "engine": "sglang-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1536,
+  "input_tokens_actual_mean": 1541.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 1280,
+  "prefix_ratio": 0.8333,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 32.234,
+  "req_per_s": 3.971,
+  "input_tok_s": 6121.6,
+  "output_tok_s": 1016.55,
+  "total_tok_s": 7138.15,
+  "output_tok_s_per_chip": 63.53,
+  "output_tok_s_per_user": 20.33,
+  "ttft_ms": {
+    "p50": 3472.12,
+    "p90": 4395.6,
+    "p99": 4416.12,
+    "mean": 3250.23,
+    "min": 489.06,
+    "max": 4417.23
+  },
+  "tpot_ms": {
+    "p50": 49.2,
+    "p90": 53.84,
+    "p99": 58.69,
+    "mean": 50.41
+  },
+  "itl_ms": {
+    "p50": 46.31,
+    "p90": 47.88,
+    "p99": 50.65,
+    "mean": 50.41
+  },
+  "e2e_ms": {
+    "p50": 16078.76,
+    "p90": 16326.43,
+    "p99": 16373.13,
+    "mean": 16104.51
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {},
+  "sample_outputs": [
+    " pipeline stream routing batch stream pipeline rotary stream routing embedding latency memory pipeline rotary routing batch latency stream routing embedding latency memory pipeline rotary stream routi",
+    " pipeline latency architecture routing memory stream embedding latency rotary latency memory pipeline tree score batch latency routing throughput\n[Query #74] rotary embedding rotary rotary rotary rota"
+  ],
+  "errors": []
+}

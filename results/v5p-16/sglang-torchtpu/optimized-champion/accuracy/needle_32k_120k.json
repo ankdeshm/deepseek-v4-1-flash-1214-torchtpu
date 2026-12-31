@@ -1,0 +1,49 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "base_url": "http://127.0.0.1:30000",
+  "passed": 4,
+  "total": 4,
+  "pass_rate": 1.0,
+  "cases": [
+    {
+      "target_tokens": 32768,
+      "actual_prompt_tokens": 30872,
+      "completion_tokens": 10,
+      "depth": 0.5,
+      "passkey": "ALPHA-7492-DELTA",
+      "response": "ALPHA-7492-DELTA",
+      "passed": true,
+      "latency_s": 21.754
+    },
+    {
+      "target_tokens": 65536,
+      "actual_prompt_tokens": 61829,
+      "completion_tokens": 10,
+      "depth": 0.5,
+      "passkey": "ORBIT-3816-QUARTZ",
+      "response": "ORBIT-3816-QUARTZ",
+      "passed": true,
+      "latency_s": 43.743
+    },
+    {
+      "target_tokens": 98304,
+      "actual_prompt_tokens": 92769,
+      "completion_tokens": 10,
+      "depth": 0.5,
+      "passkey": "COBALT-9204-PRISM",
+      "response": "COBALT-9204-PRISM",
+      "passed": true,
+      "latency_s": 66.464
+    },
+    {
+      "target_tokens": 122880,
+      "actual_prompt_tokens": 115973,
+      "completion_tokens": 9,
+      "depth": 0.5,
+      "passkey": "ZENITH-5631-VECTOR",
+      "response": "ZENITH-5631-VECTOR",
+      "passed": true,
+      "latency_s": 83.383
+    }
+  ]
+}

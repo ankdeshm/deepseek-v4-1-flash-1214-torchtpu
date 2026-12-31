@@ -1,0 +1,61 @@
+{
+  "label": "sglang_v5p16_dspark_k5_long:isl128k_osl256_c8",
+  "engine": "sglang-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 130560,
+  "input_tokens_actual_mean": 130564.9,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 8,
+  "num_requests": 16,
+  "completed_requests": 16,
+  "failed_requests": 0,
+  "wall_time_s": 482.795,
+  "req_per_s": 0.033,
+  "input_tok_s": 4326.96,
+  "output_tok_s": 8.48,
+  "total_tok_s": 4335.45,
+  "output_tok_s_per_chip": 0.53,
+  "output_tok_s_per_user": 7.69,
+  "ttft_ms": {
+    "p50": 207463.6,
+    "p90": 229258.59,
+    "p99": 229388.11,
+    "mean": 205594.91,
+    "min": 180575.23,
+    "max": 229410.76
+  },
+  "tpot_ms": {
+    "p50": 129.97,
+    "p90": 235.9,
+    "p99": 237.32,
+    "mean": 137.81
+  },
+  "itl_ms": {
+    "p50": 168.43,
+    "p90": 172.72,
+    "p99": 483.32,
+    "mean": 539.59
+  },
+  "e2e_ms": {
+    "p50": 240854.98,
+    "p90": 241820.77,
+    "p99": 241962.03,
+    "mean": 240736.02
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {},
+  "sample_outputs": [
+    " matrix memory stream tensor sequence kernel projection tensor state matrix tensor pipeline tensor register projection tensor tensor state tensor tensor tensor tensor tensor tensor tensor tensor tenso",
+    " tensor hybrid position matrix memory attention tensor sequence attention residual worker matrix tensor attention position memory stream tensor attention position memory stream tensor attention positi"
+  ],
+  "errors": []
+}

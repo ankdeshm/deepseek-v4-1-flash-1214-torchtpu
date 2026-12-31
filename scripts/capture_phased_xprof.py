@@ -141,22 +141,19 @@ async def capture_phase(
         if args.engine == "sglang-torchtpu"
         else {}
     )
-    st, msg = post_json(f"{base}/start_profile", start_payload, headers, timeout=60)
+    st, msg = post_json(f"{base}/start_profile", start_payload, headers, timeout=120)
     print(f"[{phase}] /start_profile -> HTTP {st} {msg[:160]}", flush=True)
 
     await asyncio.sleep(capture_s)
 
-    if args.engine == "vllm-torchtpu":
-        st2, msg2 = post_json(f"{base}/stop_profile", {}, headers, timeout=120)
-        print(f"[{phase}] /stop_profile -> HTTP {st2} {msg2[:160]}", flush=True)
-    else:
-        # SGLang stops automatically after num_steps or via /stop_profile
-        st2, msg2 = post_json(f"{base}/stop_profile", {}, headers, timeout=120)
-        print(f"[{phase}] /stop_profile -> HTTP {st2} {msg2[:160]}", flush=True)
-
+    # Drain client load first so vLLM/SGLang can flush multi-rank XProf traces cleanly without HTTP timeout
     stop_ev.set()
     completed = await load_task
-    await asyncio.sleep(3.0)
+    await asyncio.sleep(2.0)
+
+    st2, msg2 = post_json(f"{base}/stop_profile", {}, headers, timeout=300)
+    print(f"[{phase}] /stop_profile -> HTTP {st2} {msg2[:160]}", flush=True)
+    await asyncio.sleep(5.0)
 
     after_files = list_xplanes(args.profile_dir)
     new_files = sorted(after_files - before_files)
@@ -166,13 +163,24 @@ async def capture_phase(
 
     out_phase = os.path.join(args.out_dir, phase)
     os.makedirs(out_phase, exist_ok=True)
+    # Multi-rank hosts write same-basename .xplane.pb where odd ranks are ~2 MB host-only
+    # and even/chip-owning ranks are 250-500 MB with full /device:TPU:* planes.
+    # Sort ascending by size so the largest (chip-owning TPU device trace) wins for each basename,
+    # and prefer TP-0 / rank-0 when sizes are within 5%.
+    new_files_ranked = sorted(
+        new_files,
+        key=lambda p: (os.path.getsize(p), 1 if ("TP-0-" in p or "rank0" in p) else 0),
+    )
+    best_by_base: dict[str, str] = {}
+    for fpath in new_files_ranked:
+        best_by_base[os.path.basename(fpath)] = fpath
     copied = []
-    for fpath in new_files:
-        dst = os.path.join(out_phase, os.path.basename(fpath))
+    for base_name, fpath in sorted(best_by_base.items()):
+        dst = os.path.join(out_phase, base_name)
         if os.path.abspath(fpath) != os.path.abspath(dst):
             shutil.copy2(fpath, dst)
-        copied.append({"path": dst, "bytes": os.path.getsize(dst)})
-    print(f"[{phase}] completed_reqs={completed}, xplanes={len(copied)} -> {copied}", flush=True)
+        copied.append({"path": dst, "source": fpath, "bytes": os.path.getsize(dst)})
+    print(f"[{phase}] completed_reqs={completed}, total_raw={len(new_files)}, kept_xplanes={len(copied)} -> {copied}", flush=True)
     return {
         "phase": phase,
         "isl": isl,
@@ -192,13 +200,16 @@ async def amain():
     ap.add_argument("--profile-dir", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--admin-key", default="sglang-bench-admin")
+    ap.add_argument("--decode-c16", type=int, default=16)
+    ap.add_argument("--decode-c256", type=int, default=256)
+    ap.add_argument("--prefill-c", type=int, default=8)
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
     phases = [
-        ("decode_c16", 512, 192, 16, 4.0, 6.0),
-        ("decode_c256", 512, 192, 256, 8.0, 8.0),
-        ("prefill_32k", 32768, 16, 8, 5.0, 12.0),
+        ("decode_c16", 512, 192, args.decode_c16, 4.0, 6.0),
+        ("decode_c256", 512, 192, args.decode_c256, 8.0, 8.0),
+        ("prefill_32k", 32768, 16, args.prefill_c, 5.0, 12.0),
     ]
     manifest = []
     for phase, isl, osl, conc, warmup_s, capture_s in phases:

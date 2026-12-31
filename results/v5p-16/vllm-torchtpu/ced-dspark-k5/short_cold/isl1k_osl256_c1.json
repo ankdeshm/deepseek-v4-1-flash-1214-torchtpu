@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_ced_dspark_k5_short_cold:isl1k_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 1024,
+  "input_tokens_actual_mean": 1028.5,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 72.068,
+  "req_per_s": 0.111,
+  "input_tok_s": 114.17,
+  "output_tok_s": 28.42,
+  "total_tok_s": 142.59,
+  "output_tok_s_per_chip": 1.78,
+  "output_tok_s_per_user": 45.56,
+  "ttft_ms": {
+    "p50": 1690.67,
+    "p90": 8529.43,
+    "p99": 8583.69,
+    "mean": 3296.59,
+    "min": 900.01,
+    "max": 8589.71
+  },
+  "tpot_ms": {
+    "p50": 21.95,
+    "p90": 24.48,
+    "p99": 25.15,
+    "mean": 22.4
+  },
+  "itl_ms": {
+    "p50": 89.08,
+    "p90": 91.26,
+    "p99": 92.64,
+    "mean": 89.07
+  },
+  "e2e_ms": {
+    "p50": 7088.64,
+    "p90": 14656.4,
+    "p99": 14741.64,
+    "mean": 9008.37
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.6058,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 64.0,
+    "vllm:request_num_preemptions_count": 8.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 513.0,
+    "vllm:spec_decode_num_draft_tokens_total": 2565.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 1554.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 1554.0,
+    "vllm:prefix_cache_queries_total": 8228.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 8228.0,
+    "vllm:generation_tokens_total": 2048.0
+  },
+  "sample_outputs": [
+    " memory pipeline routing batch tensor register architecture register pipeline routing memory register pipeline routing memory register pipeline routing memory register pipeline routing memory register",
+    " routing memory packet pipeline score latency routing batch routing routing memory packet pipeline score latency routing batch routing routing memory packet pipeline score latency routing batch routin"
+  ],
+  "errors": []
+}

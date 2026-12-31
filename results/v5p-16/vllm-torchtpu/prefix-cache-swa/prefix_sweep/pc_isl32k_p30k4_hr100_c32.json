@@ -1,0 +1,73 @@
+{
+  "label": "vllm_v5p16_prefix_cache_swa_prefix_sweep:pc_isl32k_p30k4_hr100_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.5,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 31130,
+  "prefix_ratio": 0.95,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 145.384,
+  "req_per_s": 0.44,
+  "input_tok_s": 14427.32,
+  "output_tok_s": 112.69,
+  "total_tok_s": 14540.01,
+  "output_tok_s_per_chip": 7.04,
+  "output_tok_s_per_user": 5.39,
+  "ttft_ms": {
+    "p50": 8600.54,
+    "p90": 60279.53,
+    "p99": 64931.17,
+    "mean": 15428.55,
+    "min": 2920.44,
+    "max": 66196.79
+  },
+  "tpot_ms": {
+    "p50": 185.65,
+    "p90": 314.66,
+    "p99": 322.46,
+    "mean": 216.84
+  },
+  "itl_ms": {
+    "p50": 100.76,
+    "p90": 944.9,
+    "p99": 994.36,
+    "mean": 216.84
+  },
+  "e2e_ms": {
+    "p50": 70344.22,
+    "p90": 110245.09,
+    "p99": 112249.49,
+    "mean": 70722.14
+  },
+  "server_prefix_cache_hit_rate": 0.8713,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 2097505.0,
+    "vllm:prefix_cache_hits_total": 1827584.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097505.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " kernel memory pipeline tensor window routing batch rotary attention matrix worker packet tensor memory tensor routing batch rotary attention matrix worker packet tensor memory tensor routing batch ro",
+    " register tensor pipeline register attention tensor register attention matrix tensor register tensor register tensor register tensor register tensor register tensor register tensor register tensor reg"
+  ],
+  "errors": []
+}

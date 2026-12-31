@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_ced_dspark_k5_long_cold:isl128k_osl256_c8",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 130560,
+  "input_tokens_actual_mean": 130564.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 8,
+  "num_requests": 16,
+  "completed_requests": 16,
+  "failed_requests": 0,
+  "wall_time_s": 292.08,
+  "req_per_s": 0.055,
+  "input_tok_s": 7152.27,
+  "output_tok_s": 14.02,
+  "total_tok_s": 7166.29,
+  "output_tok_s_per_chip": 0.88,
+  "output_tok_s_per_user": 8.44,
+  "ttft_ms": {
+    "p50": 78488.39,
+    "p90": 83248.86,
+    "p99": 154141.11,
+    "mean": 81888.47,
+    "min": 72023.12,
+    "max": 165940.12
+  },
+  "tpot_ms": {
+    "p50": 118.47,
+    "p90": 163.07,
+    "p99": 170.84,
+    "mean": 119.13
+  },
+  "itl_ms": {
+    "p50": 407.43,
+    "p90": 637.66,
+    "p99": 639.82,
+    "mean": 445.11
+  },
+  "e2e_ms": {
+    "p50": 108882.7,
+    "p90": 115195.43,
+    "p99": 184811.52,
+    "mean": 112267.12
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.5486,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 128.0,
+    "vllm:request_num_preemptions_count": 16.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 1098.0,
+    "vllm:spec_decode_num_draft_tokens_total": 5490.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 3012.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 3012.0,
+    "vllm:prefix_cache_queries_total": 2089034.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2089034.0,
+    "vllm:generation_tokens_total": 4096.0
+  },
+  "sample_outputs": [
+    "u stream position matrix memory kernel tensor stream residual tensor memory stream position tensor memory stream position tensor memory stream position tensor memory stream position tensor memory stre",
+    " padding matrix hybrid tensor kernel context norm attention batch sequence position model? Wait, this is a synthetic prompt. Let me just output the final answer.\n\nThe final answer is: **The quick brow"
+  ],
+  "errors": []
+}
