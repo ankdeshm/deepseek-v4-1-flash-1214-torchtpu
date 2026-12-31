@@ -1,0 +1,62 @@
+{
+  "backends": [
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": true,
+      "max_total_num_tokens": 19623168,
+      "context_length": 131072
+    }
+  ],
+  "smoke": [
+    {
+      "prompt": "The capital of France is",
+      "output": " Paris. This is a test."
+    },
+    {
+      "prompt": "2 + 2 * 5 =",
+      "output": " 12\n2 + 2 * 5 = 12\n2 + 2 * 5 = 12\n2 + 2 * 5"
+    },
+    {
+      "prompt": "Water freezes at 0 degrees Celsius and boils at",
+      "output": " 100 degrees Celsius. What is the temperature in Fahrenheit?"
+    },
+    {
+      "prompt": "The largest planet in our solar system is",
+      "output": " Jupiter."
+    },
+    {
+      "prompt": "Explain in one sentence what a matrix multiplication does:",
+      "output": " It computes the dot product of rows and columns."
+    },
+    {
+      "prompt": "Here is a Python implementation of factorial:\n```python\ndef factorial(n):",
+      "output": " if n == 0: return 1 else: return n * factorial(n-1)\n```\nThis is a recursive implementation. It works for non-negative integers"
+    }
+  ],
+  "host_activity": [
+    {
+      "url": "http://<HOST_0_IP>:30001",
+      "metric_sum": 200.0
+    },
+    {
+      "url": "http://<HOST_1_IP>:30001",
+      "metric_sum": 133.0
+    }
+  ]
+}

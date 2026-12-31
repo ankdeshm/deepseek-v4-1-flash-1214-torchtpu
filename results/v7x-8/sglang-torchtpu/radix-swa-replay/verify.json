@@ -1,0 +1,62 @@
+{
+  "backends": [
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": false,
+      "max_total_num_tokens": 19629312,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": null,
+      "disable_radix_cache": false,
+      "max_total_num_tokens": 19629312,
+      "context_length": 131072
+    }
+  ],
+  "smoke": [
+    {
+      "prompt": "The capital of France is",
+      "output": " Paris."
+    },
+    {
+      "prompt": "2 + 2 * 5 =",
+      "output": " 20\n20 + 2 = 22\n22 + 2 = 24\n24 + 2 = 26\n26 + 2 ="
+    },
+    {
+      "prompt": "Water freezes at 0 degrees Celsius and boils at",
+      "output": " 100 degrees C, while the Fahrenheit scale has the freezing point of water at 32 degrees F and its boiling point at 212 degrees F. The Celsius"
+    },
+    {
+      "prompt": "The largest planet in our solar system is",
+      "output": " Jupiter."
+    },
+    {
+      "prompt": "Explain in one sentence what a matrix multiplication does:",
+      "output": " It combines rows and columns to produce a new matrix."
+    },
+    {
+      "prompt": "Here is a Python implementation of factorial:\n```python\ndef factorial(n):",
+      "output": " if n == 0: return 1 else: return n * factorial(n-1)\n```\nThis implementation uses recursion to calculate the factorial of a given number"
+    }
+  ],
+  "host_activity": [
+    {
+      "url": "http://<HOST_0_IP>:30001",
+      "metric_sum": 96.0
+    },
+    {
+      "url": "http://<HOST_1_IP>:30001",
+      "metric_sum": 101.0
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "label": "v7x8_sglang_iter2_dspark_k5:pc_isl32k_p25k6_hr100_c32",
+  "engine": "sglang-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 26214,
+  "prefix_ratio": 0.8,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 23.756,
+  "req_per_s": 2.694,
+  "input_tok_s": 88295.79,
+  "output_tok_s": 689.69,
+  "total_tok_s": 88985.48,
+  "output_tok_s_per_chip": 86.21,
+  "output_tok_s_per_user": 43.07,
+  "ttft_ms": {
+    "p50": 2767.45,
+    "p90": 4714.75,
+    "p99": 4795.43,
+    "mean": 3303.22,
+    "min": 2082.92,
+    "max": 4797.06
+  },
+  "tpot_ms": {
+    "p50": 23.22,
+    "p90": 29.69,
+    "p99": 41.12,
+    "mean": 23.24
+  },
+  "itl_ms": {
+    "p50": 53.97,
+    "p90": 55.22,
+    "p99": 1978.01,
+    "mean": 75.57
+  },
+  "e2e_ms": {
+    "p50": 8823.07,
+    "p90": 11373.24,
+    "p99": 14113.35,
+    "mean": 9228.86
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "sglang:cache_hit_rate": 0.0,
+    "sglang:generation_tokens_total": 16384.0,
+    "sglang:prompt_tokens_total": 2097513.0
+  },
+  "sample_outputs": [
+    " precision rotary batch stream routing sharding matrix compute attention fabric memory overlap rotary batch residual position tensor pipeline window convolution precision embedding rotary routing batc",
+    " stream precision tensor batch overlap register sequence memory routing position fabric worker matrix stream residual batch rotary latency overlap register attention tensor sequence stream routing bat"
+  ],
+  "errors": []
+}

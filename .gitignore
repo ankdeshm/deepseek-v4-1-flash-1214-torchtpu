@@ -1,0 +1,20 @@
+# Local scratch sources, raw XProf trace binaries, and temporary files
+scratch_src/
+scratch_traces/
+*.xplane.pb
+*.hlo_proto.pb
+*.pb
+*.db
+*.db-wal
+*.db-shm
+*.pt.trace.json.gz
+results/*/tpu-agent-suite/xprof/
+__pycache__/
+*.pyc
+.DS_Store
+*.tmp
+*.log
+# Exclude unfinished chip-wise work-in-progress until ready for chip-wise release
+results/v5p-16/
+manifests/v5p-16/
+patches/

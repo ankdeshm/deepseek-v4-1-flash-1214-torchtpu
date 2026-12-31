@@ -1,0 +1,62 @@
+{
+  "backends": [
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": "DSPARK",
+      "disable_radix_cache": false,
+      "max_total_num_tokens": 15662592,
+      "context_length": 131072
+    },
+    {
+      "model_path": "/models/models/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "tp_size": 8,
+      "dp_size": 1,
+      "attn_dp_size": 8,
+      "ep_size": 8,
+      "speculative_algorithm": "DSPARK",
+      "disable_radix_cache": false,
+      "max_total_num_tokens": 15662592,
+      "context_length": 131072
+    }
+  ],
+  "smoke": [
+    {
+      "prompt": "The capital of France is",
+      "output": " Paris. This is a test."
+    },
+    {
+      "prompt": "2 + 2 * 5 =",
+      "output": " 20\n20 + 2 = 22\n22 + 2 = 24\n24 + 2 = 26\n26 + 2 ="
+    },
+    {
+      "prompt": "Water freezes at 0 degrees Celsius and boils at",
+      "output": " 100 degrees Celsius. What is the temperature in degrees Fahrenheit? The formula is F = (9/5)C + 32. What is the temperature in"
+    },
+    {
+      "prompt": "The largest planet in our solar system is",
+      "output": " Jupiter. Jupiter is the largest planet in our solar system."
+    },
+    {
+      "prompt": "Explain in one sentence what a matrix multiplication does:",
+      "output": " it combines rows of the first matrix with columns of the second to produce a new matrix."
+    },
+    {
+      "prompt": "Here is a Python implementation of factorial:\n```python\ndef factorial(n):",
+      "output": " if n == 0: return 1 else: return n * factorial(n-1)\n```\nThis is a recursive implementation of factorial. It works by checking"
+    }
+  ],
+  "host_activity": [
+    {
+      "url": "http://<HOST_0_IP>:30001",
+      "metric_sum": 96.0
+    },
+    {
+      "url": "http://<HOST_1_IP>:30001",
+      "metric_sum": 101.0
+    }
+  ]
+}

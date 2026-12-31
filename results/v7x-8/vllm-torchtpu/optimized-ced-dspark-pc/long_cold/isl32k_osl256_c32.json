@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v7x8_iter3_xprof_opt_long_cold:isl32k_osl256_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 36.842,
+  "req_per_s": 1.737,
+  "input_tok_s": 56930.59,
+  "output_tok_s": 444.71,
+  "total_tok_s": 57375.3,
+  "output_tok_s_per_chip": 55.59,
+  "output_tok_s_per_user": 20.46,
+  "ttft_ms": {
+    "p50": 4923.86,
+    "p90": 10277.2,
+    "p99": 19781.48,
+    "mean": 5995.29,
+    "min": 3013.64,
+    "max": 21383.35
+  },
+  "tpot_ms": {
+    "p50": 48.88,
+    "p90": 56.41,
+    "p99": 64.35,
+    "mean": 45.69
+  },
+  "itl_ms": {
+    "p50": 166.76,
+    "p90": 176.78,
+    "p99": 188.2,
+    "mean": 148.05
+  },
+  "e2e_ms": {
+    "p50": 16866.8,
+    "p90": 23856.17,
+    "p99": 32759.65,
+    "mean": 17647.34
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.454,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 5037.0,
+    "vllm:spec_decode_num_draft_tokens_total": 25185.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 11434.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 11434.0,
+    "vllm:prefix_cache_queries_total": 2097451.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097451.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " tensor stream precision overlap tensor memory tensor stream precision overlap tensor stream precision overlap tensor stream precision overlap tensor stream precision overlap tensor stream precision o",
+    " memory batch pipeline memory pipeline tensor stream attention residual stream memory batch attention pipeline tensor stream attention residual stream memory batch attention pipeline tensor stream att"
+  ],
+  "errors": []
+}

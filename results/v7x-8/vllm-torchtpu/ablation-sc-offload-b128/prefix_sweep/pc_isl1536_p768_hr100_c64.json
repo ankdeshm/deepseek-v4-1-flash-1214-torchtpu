@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v7x8_iter4_sc_offload_b128_prefix_sweep:pc_isl1536_p768_hr100_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 1536,
+  "input_tokens_actual_mean": 1541.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 768,
+  "prefix_ratio": 0.5,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 128,
+  "completed_requests": 128,
+  "failed_requests": 0,
+  "wall_time_s": 11.112,
+  "req_per_s": 11.519,
+  "input_tok_s": 17758.48,
+  "output_tok_s": 2948.81,
+  "total_tok_s": 20707.3,
+  "output_tok_s_per_chip": 368.6,
+  "output_tok_s_per_user": 67.16,
+  "ttft_ms": {
+    "p50": 380.28,
+    "p90": 548.28,
+    "p99": 842.29,
+    "mean": 426.7,
+    "min": 177.48,
+    "max": 907.88
+  },
+  "tpot_ms": {
+    "p50": 14.89,
+    "p90": 31.97,
+    "p99": 33.84,
+    "mean": 16.52
+  },
+  "itl_ms": {
+    "p50": 20.13,
+    "p90": 168.63,
+    "p99": 185.62,
+    "mean": 51.49
+  },
+  "e2e_ms": {
+    "p50": 4328.92,
+    "p90": 8665.57,
+    "p99": 8890.71,
+    "mean": 4640.38
+  },
+  "server_prefix_cache_hit_rate": 0.4748,
+  "server_spec_accept_rate": 0.4277,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1024.0,
+    "vllm:request_num_preemptions_count": 128.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 10475.0,
+    "vllm:spec_decode_num_draft_tokens_total": 52375.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 22401.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 22401.0,
+    "vllm:prefix_cache_queries_total": 197337.0,
+    "vllm:prefix_cache_hits_total": 93696.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 197337.0,
+    "vllm:generation_tokens_total": 32768.0
+  },
+  "sample_outputs": [
+    " memory\n[Query #93] prefill module weight system gate quantize tail state suffix token reject engine overlap residual compute scalar chunk quantize index attention runtime offset partition index signa",
+    " memory kernel routing batch register routing memory routing tensor stream tree routing memory routing batch rotary latency\n[Query #66] latency memory routing embedding matrix block exponent key hash "
+  ],
+  "errors": []
+}

@@ -1,0 +1,73 @@
+{
+  "label": "vllm_v7x8_iter1a_full_cold_long_cold:isl32k_osl256_c16",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 16,
+  "num_requests": 32,
+  "completed_requests": 32,
+  "failed_requests": 0,
+  "wall_time_s": 38.3,
+  "req_per_s": 0.836,
+  "input_tok_s": 27381.67,
+  "output_tok_s": 213.89,
+  "total_tok_s": 27595.56,
+  "output_tok_s_per_chip": 26.74,
+  "output_tok_s_per_user": 19.69,
+  "ttft_ms": {
+    "p50": 5666.75,
+    "p90": 10112.62,
+    "p99": 15105.26,
+    "mean": 7166.02,
+    "min": 4693.95,
+    "max": 15115.34
+  },
+  "tpot_ms": {
+    "p50": 50.79,
+    "p90": 56.05,
+    "p99": 56.06,
+    "mean": 46.3
+  },
+  "itl_ms": {
+    "p50": 17.31,
+    "p90": 24.68,
+    "p99": 331.4,
+    "mean": 46.3
+  },
+  "e2e_ms": {
+    "p50": 18991.21,
+    "p90": 22662.34,
+    "p99": 27605.09,
+    "mean": 18972.98
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 256.0,
+    "vllm:request_num_preemptions_count": 32.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 1048723.0,
+    "vllm:generation_tokens_total": 8192.0
+  },
+  "sample_outputs": [
+    " memory fabric pipeline memory pipeline tensor fabric stream sharding memory stream pipeline memory stream pipeline memory stream pipeline memory stream pipeline memory stream pipeline memory stream p",
+    " memory batch context tensor pipeline register attention fabric register batch attention memory sharding compute rotary overlap matrix tensor batch kernel position compute memory attention register re"
+  ],
+  "errors": []
+}

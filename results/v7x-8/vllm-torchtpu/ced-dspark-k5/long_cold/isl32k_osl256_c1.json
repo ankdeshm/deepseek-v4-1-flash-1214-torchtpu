@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v7x8_iter2_ced_dspark_k5_nopc_long_cold:isl32k_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 35.89,
+  "req_per_s": 0.223,
+  "input_tok_s": 7305.11,
+  "output_tok_s": 57.06,
+  "total_tok_s": 7362.17,
+  "output_tok_s_per_chip": 7.13,
+  "output_tok_s_per_user": 247.88,
+  "ttft_ms": {
+    "p50": 3426.1,
+    "p90": 3510.1,
+    "p99": 3512.56,
+    "mean": 3429.23,
+    "min": 3332.45,
+    "max": 3512.83
+  },
+  "tpot_ms": {
+    "p50": 4.03,
+    "p90": 4.65,
+    "p99": 4.91,
+    "mean": 4.14
+  },
+  "itl_ms": {
+    "p50": 14.65,
+    "p90": 15.54,
+    "p99": 17.85,
+    "mean": 14.68
+  },
+  "e2e_ms": {
+    "p50": 4483.27,
+    "p90": 4646.34,
+    "p99": 4759.9,
+    "mean": 4486.15
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": 0.5177,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 64.0,
+    "vllm:request_num_preemptions_count": 8.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 576.0,
+    "vllm:spec_decode_num_draft_tokens_total": 2880.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 1491.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 1491.0,
+    "vllm:prefix_cache_queries_total": 0.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 262181.0,
+    "vllm:generation_tokens_total": 2048.0
+  },
+  "sample_outputs": [
+    " memory stream precision matrix fabric overlap register batch tensor fabric memory stream precision matrix fabric overlap register batch tensor fabric memory stream precision matrix fabric overlap reg",
+    "ize stream attention matrix pipeline stream mask state residual worker sequence kernel memory position matrix batch attention stream mask residual worker sequence kernel memory position matrix batch a"
+  ],
+  "errors": []
+}

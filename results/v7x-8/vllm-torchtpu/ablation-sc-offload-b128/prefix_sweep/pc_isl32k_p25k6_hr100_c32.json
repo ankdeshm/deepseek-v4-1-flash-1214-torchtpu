@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v7x8_iter4_sc_offload_b128_prefix_sweep:pc_isl32k_p25k6_hr100_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 8,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 26214,
+  "prefix_ratio": 0.8,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 15.916,
+  "req_per_s": 4.021,
+  "input_tok_s": 131782.56,
+  "output_tok_s": 1029.37,
+  "total_tok_s": 132811.93,
+  "output_tok_s_per_chip": 128.67,
+  "output_tok_s_per_user": 44.43,
+  "ttft_ms": {
+    "p50": 1011.84,
+    "p90": 3419.64,
+    "p99": 4150.0,
+    "mean": 1559.59,
+    "min": 677.54,
+    "max": 4484.06
+  },
+  "tpot_ms": {
+    "p50": 22.51,
+    "p90": 32.47,
+    "p99": 42.06,
+    "mean": 23.16
+  },
+  "itl_ms": {
+    "p50": 18.62,
+    "p90": 169.84,
+    "p99": 175.65,
+    "mean": 74.2
+  },
+  "e2e_ms": {
+    "p50": 7287.73,
+    "p90": 10252.16,
+    "p99": 12755.11,
+    "mean": 7466.41
+  },
+  "server_prefix_cache_hit_rate": 0.722,
+  "server_spec_accept_rate": 0.4467,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 5095.0,
+    "vllm:spec_decode_num_draft_tokens_total": 25475.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 11380.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 11380.0,
+    "vllm:prefix_cache_queries_total": 2097517.0,
+    "vllm:prefix_cache_hits_total": 1514496.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097517.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    " memory batch stream precision fabric rotary latency register pipeline memory batch tensor stream batch latency fabric precision memory embedding worker routing rotary stream memory rotary memory stre",
+    " memory attention stream batch matrix tensor routing fabric kernel register tree memory overlap compute routing batch tensor attention register stream position sequence embedding memory sharding prefi"
+  ],
+  "errors": []
+}
