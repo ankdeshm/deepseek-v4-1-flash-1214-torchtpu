@@ -1,0 +1,61 @@
+{
+  "label": "vllm_v7x16_raiden_pd_2p2d:isl512_osl256_c256",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 256,
+  "num_requests": 512,
+  "completed_requests": 512,
+  "failed_requests": 0,
+  "wall_time_s": 17.607,
+  "req_per_s": 29.079,
+  "input_tok_s": 15022.77,
+  "output_tok_s": 7444.26,
+  "total_tok_s": 22467.03,
+  "output_tok_s_per_chip": 465.27,
+  "output_tok_s_per_user": 44.07,
+  "ttft_ms": {
+    "p50": 1620.68,
+    "p90": 4242.12,
+    "p99": 4715.62,
+    "mean": 2032.0,
+    "min": 252.59,
+    "max": 5108.16
+  },
+  "tpot_ms": {
+    "p50": 22.69,
+    "p90": 23.4,
+    "p99": 23.73,
+    "mean": 22.68
+  },
+  "itl_ms": {
+    "p50": 22.54,
+    "p90": 27.3,
+    "p99": 42.25,
+    "mean": 22.68
+  },
+  "e2e_ms": {
+    "p50": 7510.22,
+    "p90": 9877.6,
+    "p99": 10360.92,
+    "mean": 7814.92
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {},
+  "sample_outputs": [
+    " batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch embedding batch e",
+    " routing batch embedding batch routing batch memory batch embedding batch routing batch embedding batch routing batch embedding batch routing batch embedding batch routing batch embedding batch routin"
+  ],
+  "errors": []
+}

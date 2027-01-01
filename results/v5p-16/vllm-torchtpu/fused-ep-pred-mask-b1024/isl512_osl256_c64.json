@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_pred_mask_b1024:isl512_osl256_c64",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 64,
+  "num_requests": 192,
+  "completed_requests": 192,
+  "failed_requests": 0,
+  "wall_time_s": 40.891,
+  "req_per_s": 4.695,
+  "input_tok_s": 2426.19,
+  "output_tok_s": 1202.03,
+  "total_tok_s": 3628.22,
+  "output_tok_s_per_chip": 75.13,
+  "output_tok_s_per_user": 24.39,
+  "ttft_ms": {
+    "p50": 1052.62,
+    "p90": 1491.68,
+    "p99": 1932.58,
+    "mean": 1128.25,
+    "min": 228.05,
+    "max": 2030.33
+  },
+  "tpot_ms": {
+    "p50": 41.0,
+    "p90": 52.88,
+    "p99": 67.67,
+    "mean": 40.84
+  },
+  "itl_ms": {
+    "p50": 104.07,
+    "p90": 344.55,
+    "p99": 404.03,
+    "mean": 169.97
+  },
+  "e2e_ms": {
+    "p50": 11497.12,
+    "p90": 14554.44,
+    "p99": 18327.25,
+    "mean": 11543.3
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.639,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 1536.0,
+    "vllm:request_num_preemptions_count": 192.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 11765.0,
+    "vllm:spec_decode_num_draft_tokens_total": 58825.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 37587.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 37587.0,
+    "vllm:prefix_cache_queries_total": 99209.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 99209.0,
+    "vllm:generation_tokens_total": 49152.0
+  },
+  "sample_outputs": [
+    " memory pipeline batch tensor throughput routing tensor memory batch tensor memory batch tensor memory batch tensor memory batch tensor memory batch tensor memory batch tensor memory batch tensor memo",
+    " throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor throughput tensor t"
+  ],
+  "errors": []
+}

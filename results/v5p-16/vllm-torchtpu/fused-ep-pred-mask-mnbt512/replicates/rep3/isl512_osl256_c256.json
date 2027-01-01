@@ -1,0 +1,77 @@
+{
+  "label": "fused_ep_pred_mask_mnbt512_rep3:isl512_osl256_c256",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.7,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 256,
+  "num_requests": 512,
+  "completed_requests": 512,
+  "failed_requests": 0,
+  "wall_time_s": 47.332,
+  "req_per_s": 10.817,
+  "input_tok_s": 5588.89,
+  "output_tok_s": 2769.21,
+  "total_tok_s": 8358.1,
+  "output_tok_s_per_chip": 173.08,
+  "output_tok_s_per_user": 16.55,
+  "ttft_ms": {
+    "p50": 1702.72,
+    "p90": 4919.88,
+    "p99": 6249.09,
+    "mean": 2312.59,
+    "min": 238.1,
+    "max": 6529.14
+  },
+  "tpot_ms": {
+    "p50": 60.43,
+    "p90": 73.79,
+    "p99": 129.26,
+    "mean": 62.24
+  },
+  "itl_ms": {
+    "p50": 241.77,
+    "p90": 348.22,
+    "p99": 404.43,
+    "mean": 260.68
+  },
+  "e2e_ms": {
+    "p50": 17619.53,
+    "p90": 22098.87,
+    "p99": 36513.54,
+    "mean": 18183.04
+  },
+  "server_prefix_cache_hit_rate": 0.2284,
+  "server_spec_accept_rate": 0.6451,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 4096.0,
+    "vllm:request_num_preemptions_count": 512.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 31182.0,
+    "vllm:spec_decode_num_draft_tokens_total": 155910.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 100580.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 100580.0,
+    "vllm:prefix_cache_queries_total": 264533.0,
+    "vllm:prefix_cache_hits_total": 60416.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 264533.0,
+    "vllm:generation_tokens_total": 131072.0
+  },
+  "sample_outputs": [
+    " routing memory routing batch embedding routing tensor rotary routing memory routing tensor rotary routing memory routing tensor rotary routing memory routing tensor rotary routing memory routing tens",
+    "ize.\n\nWait, that's not right. Let me re-read the prompt. The user provided a long string of technical terms, but it's not a coherent question. It looks like a garbled or adversarial prompt, possibly a"
+  ],
+  "errors": []
+}

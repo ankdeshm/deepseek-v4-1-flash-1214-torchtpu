@@ -1,0 +1,91 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "base_url": "http://127.0.0.1:8000",
+  "num_samples": 10,
+  "correct": 9,
+  "errors": 0,
+  "accuracy_pct": 90.0,
+  "elapsed_s": 13.99,
+  "samples": [
+    {
+      "idx": 0,
+      "gold": "18",
+      "pred": "18",
+      "correct": true,
+      "latency_s": 4.668,
+      "error": null
+    },
+    {
+      "idx": 1,
+      "gold": "3",
+      "pred": "3",
+      "correct": true,
+      "latency_s": 3.932,
+      "error": null
+    },
+    {
+      "idx": 2,
+      "gold": "70000",
+      "pred": "150",
+      "correct": false,
+      "latency_s": 10.791,
+      "error": null
+    },
+    {
+      "idx": 3,
+      "gold": "540",
+      "pred": "540",
+      "correct": true,
+      "latency_s": 4.031,
+      "error": null
+    },
+    {
+      "idx": 4,
+      "gold": "20",
+      "pred": "20",
+      "correct": true,
+      "latency_s": 3.295,
+      "error": null
+    },
+    {
+      "idx": 5,
+      "gold": "64",
+      "pred": "64",
+      "correct": true,
+      "latency_s": 2.699,
+      "error": null
+    },
+    {
+      "idx": 6,
+      "gold": "260",
+      "pred": "260",
+      "correct": true,
+      "latency_s": 2.28,
+      "error": null
+    },
+    {
+      "idx": 7,
+      "gold": "160",
+      "pred": "160",
+      "correct": true,
+      "latency_s": 5.336,
+      "error": null
+    },
+    {
+      "idx": 8,
+      "gold": "45",
+      "pred": "45",
+      "correct": true,
+      "latency_s": 7.045,
+      "error": null
+    },
+    {
+      "idx": 9,
+      "gold": "460",
+      "pred": "460",
+      "correct": true,
+      "latency_s": 3.072,
+      "error": null
+    }
+  ]
+}

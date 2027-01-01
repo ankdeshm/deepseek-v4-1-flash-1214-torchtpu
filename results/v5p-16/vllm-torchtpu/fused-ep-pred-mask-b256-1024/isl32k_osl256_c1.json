@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_pred_mask_b256_1024:isl32k_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32772.8,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 89.584,
+  "req_per_s": 0.089,
+  "input_tok_s": 2926.65,
+  "output_tok_s": 22.86,
+  "total_tok_s": 2949.51,
+  "output_tok_s_per_chip": 1.43,
+  "output_tok_s_per_user": 55.88,
+  "ttft_ms": {
+    "p50": 6447.92,
+    "p90": 6462.89,
+    "p99": 6474.76,
+    "mean": 6450.56,
+    "min": 6432.46,
+    "max": 6476.08
+  },
+  "tpot_ms": {
+    "p50": 17.9,
+    "p90": 22.35,
+    "p99": 23.9,
+    "mean": 18.62
+  },
+  "itl_ms": {
+    "p50": 71.08,
+    "p90": 72.61,
+    "p99": 74.33,
+    "mean": 70.72
+  },
+  "e2e_ms": {
+    "p50": 11008.58,
+    "p90": 12146.43,
+    "p99": 12538.34,
+    "mean": 11197.91
+  },
+  "server_prefix_cache_hit_rate": 0.0,
+  "server_spec_accept_rate": 0.5646,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 64.0,
+    "vllm:request_num_preemptions_count": 8.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 537.0,
+    "vllm:spec_decode_num_draft_tokens_total": 2685.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 1516.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 1516.0,
+    "vllm:prefix_cache_queries_total": 262182.0,
+    "vllm:prefix_cache_hits_total": 0.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 262182.0,
+    "vllm:generation_tokens_total": 2048.0
+  },
+  "sample_outputs": [
+    " stream memory tensor stream pipeline tensor stream precision register pipeline tensor register pipeline tensor stream precision register pipeline tensor stream precision register pipeline tensor stre",
+    "ix stream memory pipeline batch matrix stream memory pipeline batch matrix stream memory pipeline batch matrix stream memory pipeline batch matrix stream memory pipeline batch matrix stream memory pip"
+  ],
+  "errors": []
+}

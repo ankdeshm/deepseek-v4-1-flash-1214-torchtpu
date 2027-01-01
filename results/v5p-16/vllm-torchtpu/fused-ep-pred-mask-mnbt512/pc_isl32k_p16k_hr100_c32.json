@@ -1,0 +1,77 @@
+{
+  "label": "vllm_v5p16_fused_ep_pred_mask_mnbt512:pc_isl32k_p16k_hr100_c32",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 32768,
+  "input_tokens_actual_mean": 32773.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 16384,
+  "prefix_ratio": 0.5,
+  "hit_request_rate": 1.0,
+  "num_prefix_groups": 1,
+  "ignore_eos": true,
+  "concurrency": 32,
+  "num_requests": 64,
+  "completed_requests": 64,
+  "failed_requests": 0,
+  "wall_time_s": 91.247,
+  "req_per_s": 0.701,
+  "input_tok_s": 22987.22,
+  "output_tok_s": 179.56,
+  "total_tok_s": 23166.78,
+  "output_tok_s_per_chip": 11.22,
+  "output_tok_s_per_user": 10.78,
+  "ttft_ms": {
+    "p50": 18610.71,
+    "p90": 31444.76,
+    "p99": 42514.39,
+    "mean": 19891.31,
+    "min": 7250.44,
+    "max": 42873.33
+  },
+  "tpot_ms": {
+    "p50": 92.8,
+    "p90": 108.71,
+    "p99": 126.91,
+    "mean": 87.06
+  },
+  "itl_ms": {
+    "p50": 319.49,
+    "p90": 579.5,
+    "p99": 626.84,
+    "mean": 328.49
+  },
+  "e2e_ms": {
+    "p50": 40850.39,
+    "p90": 55286.91,
+    "p99": 71584.66,
+    "mean": 42090.51
+  },
+  "server_prefix_cache_hit_rate": 0.4452,
+  "server_spec_accept_rate": 0.5611,
+  "server_metrics_delta": {
+    "vllm:request_num_preemptions_sum": 0.0,
+    "vllm:request_num_preemptions_bucket": 512.0,
+    "vllm:request_num_preemptions_count": 64.0,
+    "vllm:kv_cache_usage_perc": 0.0,
+    "vllm:spec_decode_num_drafts_total": 4325.0,
+    "vllm:spec_decode_num_draft_tokens_total": 21625.0,
+    "vllm:spec_decode_num_accepted_tokens_total": 12133.0,
+    "vllm:spec_decode_num_accepted_tokens_per_pos_total": 12133.0,
+    "vllm:prefix_cache_queries_total": 2097510.0,
+    "vllm:prefix_cache_hits_total": 933888.0,
+    "vllm:external_prefix_cache_queries_total": 0.0,
+    "vllm:external_prefix_cache_hits_total": 0.0,
+    "vllm:num_preemptions_total": 0.0,
+    "vllm:prompt_tokens_total": 2097510.0,
+    "vllm:generation_tokens_total": 16384.0
+  },
+  "sample_outputs": [
+    "room memory stream rotary overlap tensor attention pipeline state rotary memory rotary attention matrix stream rotary memory rotary attention matrix stream rotary memory rotary attention matrix stream",
+    "roll memory stream rotary attention fabric attention memory pipeline rotary attention memory pipeline rotary attention memory pipeline rotary attention memory pipeline rotary attention memory pipeline"
+  ],
+  "errors": []
+}

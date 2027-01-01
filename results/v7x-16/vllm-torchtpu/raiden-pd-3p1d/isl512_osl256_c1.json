@@ -1,0 +1,61 @@
+{
+  "label": "vllm_v7x16_raiden_pd_3p1d:isl512_osl256_c1",
+  "engine": "vllm-torchtpu",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "num_chips": 16,
+  "api_mode": "completions",
+  "input_tokens_target": 512,
+  "input_tokens_actual_mean": 516.6,
+  "output_tokens_target": 256,
+  "output_tokens_actual_mean": 256,
+  "prefix_tokens": 0,
+  "prefix_ratio": 0.0,
+  "hit_request_rate": 0.0,
+  "num_prefix_groups": 0,
+  "ignore_eos": true,
+  "concurrency": 1,
+  "num_requests": 8,
+  "completed_requests": 8,
+  "failed_requests": 0,
+  "wall_time_s": 38.066,
+  "req_per_s": 0.21,
+  "input_tok_s": 108.57,
+  "output_tok_s": 53.8,
+  "total_tok_s": 162.38,
+  "output_tok_s_per_chip": 3.36,
+  "output_tok_s_per_user": 55.72,
+  "ttft_ms": {
+    "p50": 173.91,
+    "p90": 252.39,
+    "p99": 258.35,
+    "mean": 193.44,
+    "min": 171.94,
+    "max": 259.01
+  },
+  "tpot_ms": {
+    "p50": 17.95,
+    "p90": 18.01,
+    "p99": 18.02,
+    "mean": 17.9
+  },
+  "itl_ms": {
+    "p50": 17.88,
+    "p90": 18.33,
+    "p99": 18.94,
+    "mean": 17.9
+  },
+  "e2e_ms": {
+    "p50": 4764.64,
+    "p90": 4829.55,
+    "p99": 4833.47,
+    "mean": 4758.14
+  },
+  "server_prefix_cache_hit_rate": null,
+  "server_spec_accept_rate": null,
+  "server_metrics_delta": {},
+  "sample_outputs": [
+    " batch routing embedding memory routing batch embedding latency tensor routing batch routing routing routing routing routing routing routing routing routing routing routing routing routing routing rou",
+    " memory routing throughput memory routing quantize routing memory routing memory routing memory routing memory routing memory routing memory routing memory routing memory routing memory routing memory"
+  ],
+  "errors": []
+}
